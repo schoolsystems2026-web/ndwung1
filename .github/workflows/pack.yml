@@ -1,0 +1,32 @@
+name: Build the download pack
+
+# Zips the pack folder (videos, guide, Start here page) with the latest NDWUNG1-Setup.exe into NDWUNG1-Pack.zip
+# and attaches it to the latest release, so the website's "Download everything" button always gets the newest pack.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["pack/**"]
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern NDWUNG1-Setup.exe --dir pack --clobber
+          mv pack NDWUNG1-Pack
+          zip -r -0 NDWUNG1-Pack.zip NDWUNG1-Pack
+          ls -la NDWUNG1-Pack.zip
+          gh release upload "$tag" NDWUNG1-Pack.zip --clobber --repo "$GITHUB_REPOSITORY"
+          echo "Pack attached to $tag"

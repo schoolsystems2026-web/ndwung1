@@ -1,0 +1,9 @@
+NDWUNG1 — free school management software
+
+1. Open "Start here.html" to watch the step-by-step videos.
+2. Double-click "NDWUNG1-Setup.exe" on the school's main Windows computer to install.
+   If Windows shows a blue box "Windows protected your PC", click "More info", then "Run anyway".
+3. Print "NDWUNG1 Guide.pdf" and keep it beside the computer.
+
+You may give this pack, unchanged and free of charge, to other schools.
+Help: info@gerpglobal.com · WhatsApp +237 676 653 729 · ndwung1.com
