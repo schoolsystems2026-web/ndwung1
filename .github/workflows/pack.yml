@@ -1,12 +1,12 @@
 name: Build the download pack
 
-# Zips the pack folder (videos, guide, Start here page) with the latest NDWUNG1-Setup.exe into NDWUNG1-Pack.zip
-# and attaches it to the latest release, so the website's "Download everything" button always gets the newest pack.
+# Zips the pack folder (videos, guide, Start here page) with the latest NDWUNG1-Setup.exe into NDWUNG1-Pack.zip,
+# and the French pack-fr folder into NDWUNG1-Pack-FR.zip, and attaches both to the latest release, so the website's "Download everything" button always gets the newest pack.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["pack/**"]
+    paths: ["pack/**", "pack-fr/**"]
   release:
     types: [published]
 
@@ -24,9 +24,16 @@ jobs:
         run: |
           set -e
           tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern NDWUNG1-Setup.exe --dir pack --clobber
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern NDWUNG1-Setup.exe --dir . --clobber
+          cp NDWUNG1-Setup.exe pack/
           mv pack NDWUNG1-Pack
           zip -r -0 NDWUNG1-Pack.zip NDWUNG1-Pack
-          ls -la NDWUNG1-Pack.zip
           gh release upload "$tag" NDWUNG1-Pack.zip --clobber --repo "$GITHUB_REPOSITORY"
-          echo "Pack attached to $tag"
+          if [ -d pack-fr ]; then
+            cp NDWUNG1-Setup.exe pack-fr/
+            mv pack-fr NDWUNG1-Pack-FR
+            zip -r -0 NDWUNG1-Pack-FR.zip NDWUNG1-Pack-FR
+            gh release upload "$tag" NDWUNG1-Pack-FR.zip --clobber --repo "$GITHUB_REPOSITORY"
+          fi
+          ls -la *.zip
+          echo "Packs attached to $tag"
