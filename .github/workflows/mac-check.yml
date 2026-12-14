@@ -58,3 +58,19 @@ jobs:
           export W PY
           xargs -P 3 -I{} "$W/one.sh" "{}" < "$W/mine.txt"
           "$PY" checks/compare.py "$W/out"
+
+  show-mac-download:
+    # Every part passed: show the Mac download on ndwung1.com.
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 .github/workflows/reveal.py
+          if ! git diff --quiet; then
+            git config user.name "NDWUNG1 checks"; git config user.email "sales@lightgroup.tech"
+            git commit -am "Mac global check passed: show the Mac download"
+            git push
+          fi
