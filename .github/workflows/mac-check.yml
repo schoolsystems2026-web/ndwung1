@@ -1,0 +1,60 @@
+name: Mac global check
+
+# Installs the Mac download exactly as a school would (from the latest release), then sets up all
+# 355 test schools (every country's national system + Cambridge, IB, American, British and French
+# schools around the world) with the Python inside the app. For each school it opens every page,
+# enters marks, publishes them and prints report cards, and compares the classes, subjects, grades,
+# calendar, terms, assessments and report-card text with the Windows/Linux reference.
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15]
+        part: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install NDWUNG1 from the Mac download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "NDWUNG1-Mac-AppleSilicon.dmg" --dir "$RUNNER_TEMP"
+          hdiutil attach "$RUNNER_TEMP/NDWUNG1-Mac-AppleSilicon.dmg" -nobrowse -mountpoint /tmp/ndwdmg
+          rm -rf /Applications/NDWUNG1.app
+          cp -R /tmp/ndwdmg/NDWUNG1.app /Applications/
+          hdiutil detach /tmp/ndwdmg
+          codesign --verify --deep /Applications/NDWUNG1.app && echo "signature OK"
+          echo "Release $tag; machine: $(uname -m), macOS $(sw_vers -productVersion)"
+      - name: Set up and check this part of the 355 schools
+        run: |
+          set -e
+          PY=/Applications/NDWUNG1.app/Contents/Resources/python/bin/python3
+          export NDWUNG1_CODE=/Applications/NDWUNG1.app/Contents/Resources/ndwung1
+          W="$RUNNER_TEMP/w"; mkdir -p "$W/out"
+          SCHOOLBOX_SQLITE_PATH="$W/base.sqlite3" "$PY" "$NDWUNG1_CODE/manage.py" migrate -v0
+          awk -v p=${{ matrix.part }} 'NR % 6 == p' checks/schools.txt > "$W/mine.txt"
+          echo "$(wc -l < "$W/mine.txt") schools in this part"
+          cat > "$W/one.sh" <<'SH'
+          #!/bin/bash
+          read c cur ed sub <<< "$1"
+          f="$W/out/${c}_${cur}_${ed}_${sub}"
+          cp "$W/base.sqlite3" "$f.sqlite3"
+          SCHOOLBOX_SQLITE_PATH="$f.sqlite3" SCHOOLBOX_MEDIA_ROOT="$f.media" SCHOOLBOX_BACKUP_DIR="$f.bk" \
+            "$PY" checks/run_one.py $c $cur $ed $sub "$f.json" > "$f.log" 2>&1 || { echo "FAILED TO RUN: $1"; tail -5 "$f.log"; }
+          rm -rf "$f.sqlite3"* "$f.media" "$f.bk"
+          SH
+          chmod +x "$W/one.sh"
+          export W PY
+          xargs -P 3 -I{} "$W/one.sh" "{}" < "$W/mine.txt"
+          "$PY" checks/compare.py "$W/out"
