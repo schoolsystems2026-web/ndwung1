@@ -72,5 +72,5 @@ jobs:
           if ! git diff --quiet; then
             git config user.name "NDWUNG1 checks"; git config user.email "sales@lightgroup.tech"
             git commit -am "Mac global check passed: show the Mac download"
-            git push
+            git pull --rebase -q && git push
           fi
