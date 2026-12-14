@@ -1,4 +1,4 @@
-NDWUNG1 — free school management software
+NDWUNG1 — school management software, free for 3 years
 
 1. Open "Start here.html" to watch the step-by-step videos.
 2. Double-click "NDWUNG1-Setup.exe" on the school's main Windows computer to install.

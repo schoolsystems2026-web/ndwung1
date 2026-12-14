@@ -1,4 +1,4 @@
-NDWUNG1 — logiciel de gestion scolaire gratuit
+NDWUNG1 — logiciel de gestion scolaire, gratuit pendant 3 ans
 
 1. Ouvrez "Commencer ici.html" pour regarder les vidéos pas à pas.
 2. Double-cliquez sur "NDWUNG1-Setup.exe" sur l'ordinateur Windows principal de l'établissement pour l'installer.
