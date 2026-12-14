@@ -5,10 +5,9 @@ name: Mac global check
 # schools around the world) with the Python inside the app. For each school it opens every page,
 # enters marks, publishes them and prints report cards, and compares the classes, subjects, grades,
 # calendar, terms, assessments and report-card text with the Windows/Linux reference.
+# (Normally run from the build repo's "Mac global check" workflow, which has Mac machines available.)
 on:
   workflow_dispatch:
-  release:
-    types: [published]
 
 permissions:
   contents: read
