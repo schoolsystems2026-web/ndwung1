@@ -48,11 +48,11 @@ jobs:
           cat > "$W/one.sh" <<'SH'
           #!/bin/bash
           read c cur ed sub <<< "$1"
-          f="$W/out/${c}_${cur}_${ed}_${sub}"
+          n="${c}_${cur}_${ed}_${sub}"; d="$W/d/$n"; mkdir -p "$d"; f="$d/s"
           cp "$W/base.sqlite3" "$f.sqlite3"
           SCHOOLBOX_SQLITE_PATH="$f.sqlite3" SCHOOLBOX_MEDIA_ROOT="$f.media" SCHOOLBOX_BACKUP_DIR="$f.bk" \
-            "$PY" checks/run_one.py $c $cur $ed $sub "$f.json" > "$f.log" 2>&1 || { echo "FAILED TO RUN: $1"; tail -5 "$f.log"; }
-          rm -rf "$f.sqlite3"* "$f.media" "$f.bk"
+            "$PY" checks/run_one.py $c $cur $ed $sub "$W/out/$n.json" > "$d/log" 2>&1 || { echo "FAILED TO RUN: $1"; tail -5 "$d/log"; }
+          rm -rf "$d"
           SH
           chmod +x "$W/one.sh"
           export W PY
