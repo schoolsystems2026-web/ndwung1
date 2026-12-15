@@ -25,13 +25,25 @@ jobs:
           set -e
           tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern NDWUNG1-Setup.exe --dir . --clobber
+          check_pack () {  # nothing from another system may be inside a pack
+            os=$1; dir=$2; bad=""
+            case $os in
+              windows) bad=$(cd "$dir" && ls Videos | grep -E '^(47|48|49|50|51) ' ; ls . | grep -E '\.(dmg|deb)$'; true) ;;
+              mac)     bad=$(cd "$dir" && ls Videos | grep -E '^(02|03|50|51) ' ; ls . | grep -E '\.(exe|deb)$'; true) ;;
+              linux)   bad=$(cd "$dir" && ls Videos | grep -E '^(02|03|47|48|49) ' ; ls . | grep -E '\.(exe|dmg)$'; true) ;;
+            esac
+            if [ -n "$bad" ]; then echo "MIXED PACK $dir: $bad"; exit 1; fi
+            echo "check OK: $dir ($(ls "$dir/Videos" | wc -l) videos)"
+          }
           cp NDWUNG1-Setup.exe pack/
           mv pack NDWUNG1-Pack
+          check_pack windows NDWUNG1-Pack
           zip -r -0 NDWUNG1-Pack.zip NDWUNG1-Pack
           gh release upload "$tag" NDWUNG1-Pack.zip --clobber --repo "$GITHUB_REPOSITORY"
           if [ -d pack-fr ]; then
             cp NDWUNG1-Setup.exe pack-fr/
             mv pack-fr NDWUNG1-Pack-FR
+            check_pack windows NDWUNG1-Pack-FR
             zip -r -0 NDWUNG1-Pack-FR.zip NDWUNG1-Pack-FR
             gh release upload "$tag" NDWUNG1-Pack-FR.zip --clobber --repo "$GITHUB_REPOSITORY"
           fi
@@ -42,7 +54,13 @@ jobs:
             os=$1; lang=$2; src=$3; prog=$4; inpack=$5; zipname=$6
             [ -f "$prog" ] && [ -d "pack-os/$os-$lang" ] || { echo "skip $zipname"; return; }
             top="${zipname%.zip}"; rm -rf "$top"; mkdir -p "$top/Videos"
-            while IFS= read -r v; do [ -n "$v" ] && cp "$src/Videos/$v" "$top/Videos/"; done < "pack-os/$os-$lang/videos.txt"
+            while IFS= read -r v; do
+              [ -n "$v" ] || continue
+              if   [ -f "pack-os/$os-$lang/Videos/$v" ]; then cp "pack-os/$os-$lang/Videos/$v" "$top/Videos/"   # this system's own videos
+              elif [ -f "pack-os/nowin-$lang/Videos/$v" ]; then cp "pack-os/nowin-$lang/Videos/$v" "$top/Videos/" # shared video without its Windows step
+              else cp "$src/Videos/$v" "$top/Videos/"; fi
+            done < "pack-os/$os-$lang/videos.txt"
+            check_pack "$os" "$top"
             find "$src" -maxdepth 1 -name "*.mp4" -exec cp {} "$top/" \;
             find "pack-os/$os-$lang" -maxdepth 1 -type f ! -name videos.txt -exec cp {} "$top/" \;
             cp "$prog" "$top/$inpack"

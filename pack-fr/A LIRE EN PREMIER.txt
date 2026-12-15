@@ -3,8 +3,7 @@ NDWUNG1 — logiciel de gestion scolaire, gratuit pendant 3 ans
 1. Ouvrez "Commencer ici.html" pour regarder les vidéos pas à pas.
 2. Double-cliquez sur "NDWUNG1-Setup.exe" sur l'ordinateur Windows principal de l'établissement pour l'installer.
    Si Windows affiche un cadre bleu "Windows a protégé votre ordinateur", cliquez sur "Informations complémentaires", puis sur "Exécuter quand même".
-   Mac ou Linux : téléchargez la version Mac ou Linux sur ndwung1.com et regardez les vidéos 47 à 51 (Vidéos pour Mac / pour Linux).
-   Toutes les autres vidéos s'appliquent aussi au Mac et à Linux.
+   (Ce pack est pour Windows. Pour un Mac ou Linux : le pack Mac ou le pack Linux sur ndwung1.com.)
 3. Imprimez "Guide NDWUNG1.pdf" et gardez-le près de l'ordinateur.
 
 Vous pouvez donner ce pack, sans le modifier et gratuitement, à d'autres établissements.

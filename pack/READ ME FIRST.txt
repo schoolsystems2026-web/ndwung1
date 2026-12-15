@@ -3,8 +3,7 @@ NDWUNG1 — school management software, free for 3 years
 1. Open "Start here.html" to watch the step-by-step videos.
 2. Double-click "NDWUNG1-Setup.exe" on the school's main Windows computer to install.
    If Windows shows a blue box "Windows protected your PC", click "More info", then "Run anyway".
-   Mac or Linux: download the Mac or Linux version from ndwung1.com and watch videos 47 to 51 (Videos for Mac / for Linux).
-   All the other videos apply to Mac and Linux too.
+   (This pack is for Windows. For a Mac or Linux: the Mac pack or the Linux pack on ndwung1.com.)
 3. Print "NDWUNG1 Guide.pdf" and keep it beside the computer.
 
 You may give this pack, unchanged and free of charge, to other schools.
