@@ -40,6 +40,11 @@ section{padding:44px 0}section.tint{background:var(--g2)}h2{font-size:1.6em;marg
 ol li{margin:6px 0}footer{background:#14201b;color:#cfd8d3;padding:28px 0;font-size:.92em}footer a{color:#fff}
 body.en [data-l=fr],body.fr [data-l=en]{display:none!important}
 </style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="984f8234-633f-4216-9da6-343215ea934c"></script>
+<script>
+/* Counts each NDWUNG1 download (file name only; no personal data). */
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="/releases/"]');if(!a)return;var f=a.getAttribute('href').split('/').pop();try{if(window.umami)umami.track('download',{file:f});}catch(_){}},true);
+</script>
 </head>
 <body class="en">
 <header><div class="wrap">
@@ -94,7 +99,7 @@ body.en [data-l=fr],body.fr [data-l=en]{display:none!important}
 <footer><div class="wrap">
 <p><b>NDWUNG1</b> · <span data-l="en">a product of GERP, Global Education Recruitment Platform</span><span data-l="fr">un produit de GERP, Global Education Recruitment Platform</span></p>
 <p>✉️ <a href="mailto:info@gerpglobal.com">info@gerpglobal.com</a> · WhatsApp <a href="https://wa.me/237676653729">+237 676 653 729</a></p>
-<p style="font-size:.85em;opacity:.85"><span data-l="en">NDWUNG1, GERP and Chantier are products of <a href="https://lightgroup.tech">Light Group</a>. © 2026 Light Group. All rights reserved.</span><span data-l="fr">NDWUNG1, GERP et Chantier sont des produits de <a href="https://lightgroup.tech">Light Group</a>. © 2026 Light Group. Tous droits réservés.</span></p>
+<p style="font-size:.85em;opacity:.85"><span data-l="en">NDWUNG1, GERP and Chantier are products of <a href="https://lightgroup.tech">Light Group</a>. © 2026 Light Group. All rights reserved. This site counts visits and downloads with Umami, a privacy-friendly counter that sets no cookies and does not identify visitors.</span><span data-l="fr">NDWUNG1, GERP et Chantier sont des produits de <a href="https://lightgroup.tech">Light Group</a>. © 2026 Light Group. Tous droits réservés. Ce site compte les visites et les téléchargements avec Umami, un compteur respectueux de la vie privée qui ne dépose aucun cookie et n’identifie pas les visiteurs.</span></p>
 </div></footer>
 <script>
 function setLang(l){document.body.className=l;document.documentElement.lang=l;
