@@ -1,6 +1,6 @@
 // Practice desk: the real desk screens with a pretend school and pretend people. Nothing is sent anywhere.
 // index.html?demo=agent | ?demo=admin | ?demo=reviewer   ·   send.html?demo=1#practice   ·   ok.html?demo=1#practice
-const KEY = "ndwung1-practice-v3";
+const KEY = "ndwung1-practice-v4";
 const role = (() => {
   const v = new URLSearchParams(location.search).get("demo");
   return ["admin", "reviewer", "agent"].includes(v) ? v : "agent";
@@ -20,7 +20,15 @@ function fresh() {
       { id: "d-rev", full_name: "Grace Nkeng", email: "grace@practice", phone: "+237 6 70 00 00 01", country: "Cameroon", role: "reviewer", status: "active",
         id_checked: true, agreement_signed: "2026-12-01", training_done: true, test_passed: true },
       { id: "d-agent", full_name: "Ama Owusu", email: "ama@practice", phone: "+233 24 000 0002", country: "Ghana", role: "agent", status: "probation",
-        id_checked: true, agreement_signed: "2026-12-10", training_done: true, test_passed: false, pay_per_job: 8 },
+        id_checked: true, agreement_signed: "2026-12-10", training_done: true, test_passed: false, referred_by: "d-kofi" },
+      { id: "d-kofi", full_name: "Kofi Mensah", email: "kofi@practice", phone: "+233 24 000 0003", country: "Ghana", role: "agent", status: "active",
+        id_checked: true, agreement_signed: "2026-11-20", training_done: true, test_passed: true },
+    ],
+    payments: [
+      { job_id: "d-job-3", agent_id: "d-agent", price_usd: 45, school_paid: 45, currency: "USD", method: "bank", reference: "KCB-77120394",
+        receipt_path: "d-job-3/pay/receipt.jpg", transport: 6, transport_note: "Matatu Nairobi–Thika, 2 return trips", visit1_on: "2026-12-02", visit1_hours: 3,
+        visit2_on: "2026-12-09", visit2_hours: 2.5, status: "settled", refund: 6, bonus: 2.25, bonus_to: "d-kofi", bonus_from_agent: 0, agent_gets: 6, lg_keeps: 0.75,
+        reported_at: ago(8500), confirmed_at: ago(8300), settled_at: ago(1900) },
     ],
     jobs: [
       { id: job, ref: "NS-2612-PRAC", school_name: "Hillside Academy Kumasi", country: "Ghana", language: "en", fee_paid: true, agent_id: "d-agent",
@@ -39,9 +47,9 @@ function fresh() {
         created_at: ago(9000), received_at: ago(8000), sent_at: ago(4000), confirmed_at: ago(2000) },
     ],
     contacts: {
-      [job]: { contact_name: "Mrs Abena Mensah", contact_email: "head@hillside.example", contact_phone: "+233 24 555 0001", fee_amount: 40, fee_currency: "USD" },
+      [job]: { contact_name: "Mrs Abena Mensah", contact_email: "head@hillside.example", contact_phone: "+233 24 555 0001", fee_amount: 45, fee_currency: "USD" },
       "d-job-2": { contact_name: "M. Jean Mballa", contact_email: "proviseur@lbd.example", contact_phone: "+237 6 99 00 00 00", fee_amount: 25000, fee_currency: "XAF" },
-      "d-job-3": { contact_name: "Mr Otieno", contact_email: "office@sunrise.example", fee_amount: 40, fee_currency: "USD" },
+      "d-job-3": { contact_name: "Mr Otieno", contact_email: "office@sunrise.example", fee_amount: 45, fee_currency: "USD" },
     },
     job_files: [
       ["Hillside setup form.xlsx", "form", 29521], ["register JHS 1 B.jpg", "form", 180508], ["logo.png", "brand", 7332], ["stamp.jpg", "brand", 22820],
@@ -74,6 +82,7 @@ const visible = (table, rows) => {
   if (table === "events") return rows.filter((e) => e.staff_id === ME);
   if (table === "job_files") return rows.filter((f) => D.jobs.find((j) => j.id === f.job_id && j.agent_id === ME));
   if (table === "staff") return rows.filter((s) => s.id === ME);
+  if (table === "payments") return rows.filter((p) => p.agent_id === ME);
   return rows;
 };
 
@@ -86,12 +95,13 @@ function query(table) {
     order(k, o = {}) { st.ord = [k, o.ascending !== false]; return api; },
     limit(n) { st.lim = n; return api; },
     single() { st.single = true; return api; },
+    maybeSingle() { st.single = true; st.maybe = true; return api; },
     then(res, rej) {
       let rows = visible(table, (D[table] || []).filter((r) => st.f.every((f) => f(r))));
       if (st.ord) { const [k, asc] = st.ord; rows = [...rows].sort((a, b) => ((a[k] ?? "") > (b[k] ?? "") ? 1 : -1) * (asc ? 1 : -1)); }
       if (st.lim) rows = rows.slice(0, st.lim);
       const data = st.single ? rows[0] ?? null : rows;
-      return Promise.resolve({ data, error: st.single && !rows[0] ? { message: "Not found" } : null }).then(res, rej);
+      return Promise.resolve({ data, error: st.single && !st.maybe && !rows[0] ? { message: "Not found" } : null }).then(res, rej);
     },
   };
   return api;
@@ -128,6 +138,23 @@ export const sb = {
   },
 };
 
+// same money rules as the real desk (see the desk function)
+const NO_CENTS = ["XAF", "XOF", "JPY", "KRW", "UGX", "RWF", "GNF", "BIF", "KMF", "DJF", "VND", "CLP", "PYG", "ISK"];
+export function settlement(p, all) {
+  const d = NO_CENTS.includes(String(p.currency).toUpperCase()) ? 0 : 2;
+  const r = (x) => Math.round(x * 10 ** d) / 10 ** d;
+  const share = r(Number(p.school_paid) * 0.2), T = Number(p.transport || 0);
+  const refund = r(T <= share ? T : Math.min(T / 2, share));
+  const ag = all.staff.find((s) => s.id === p.agent_id);
+  let bonus = 0, bonus_to = null;
+  const earlier = all.payments.filter((x) => x.agent_id === p.agent_id && x.status === "settled" && x.job_id !== p.job_id).length;
+  if (ag?.referred_by && earlier < 3) { bonus = r(45 * 0.05 * Number(p.school_paid) / Number(p.price_usd)); bonus_to = ag.referred_by; }
+  const fromLG = r(Math.min(bonus, share - refund)), bonus_from_agent = r(bonus - fromLG);
+  const visits_ok = !!(p.visit1_on && p.visit2_on && Number(p.visit1_hours) >= 2 && Number(p.visit2_hours) >= 2);
+  return { share, refund, bonus, bonus_to, bonus_from_agent, agent_gets: r(refund - bonus_from_agent), lg_keeps: r(share - refund - fromLG), earlier_bonus_jobs: earlier, visits_ok };
+}
+const pay = (id) => (D.payments || (D.payments = [])).find((x) => x.job_id === id);
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function job(id) { const j = D.jobs.find((x) => x.id === id); if (!j) throw new Error("Job not found"); return j; }
 
@@ -155,6 +182,9 @@ export async function fn(name, a) {
     case "submit": { const j = job(a.job_id); j.status = "review"; if (a.note) j.desk_note = a.note; log(j.id, "sent the job for checking", a.note || ""); return { ok: true }; }
     case "send_back": { const j = job(a.job_id); j.status = "working"; j.desk_note = a.note || ""; log(j.id, "sent the job back to the agent", a.note || ""); return { ok: true }; }
     case "build": {
+      const pj = pay(a.job_id);
+      if ((!pj || !["confirmed", "settled"].includes(pj.status)) && !(role === "admin" && a.force))
+        throw new Error(FR ? "Light Group n'a pas encore confirmé ses 20 % pour cet établissement" : "Light Group has not confirmed its 20% for this school yet");
       const j = job(a.job_id); j.status = "building"; log(j.id, "approved and started the build"); save();
       setTimeout(() => {
         const extra = D.job_files.some((f) => f.job_id === j.id && f.kind === "final") ? 6 : 0;
@@ -164,6 +194,38 @@ export async function fn(name, a) {
         log(j.id, "built the school file and e-mailed it to the school", `${j.counts.students} students → head@hillside.example`, "build robot");
       }, 6000);
       return { ok: true };
+    }
+    case "pay_receipt": return { path: `${a.job_id}/pay/receipt-${Date.now()}.jpg`, token: "practice" };
+    case "pay_report": {
+      const j = job(a.job_id);
+      if (![45, 65, 75].includes(a.price_usd)) throw new Error("Choose the school's price");
+      if (!(a.school_paid > 0) || !a.currency) throw new Error(FR ? "Tapez le montant payé et la monnaie" : "Type what the school paid you, and the currency");
+      if (!a.reference) throw new Error(FR ? "Tapez la référence" : "Type the transaction or deposit reference");
+      if (!a.receipt_path) throw new Error(FR ? "Ajoutez la photo du reçu" : "Add the photo of the receipt");
+      const old = pay(j.id);
+      const row = { ...(old || {}), job_id: j.id, agent_id: j.agent_id, price_usd: a.price_usd, school_paid: a.school_paid, currency: a.currency, method: a.method,
+        reference: a.reference, receipt_path: a.receipt_path, status: "reported", admin_note: null, reported_at: new Date().toISOString(), transport: old?.transport ?? 0 };
+      if (old) Object.assign(old, row); else D.payments.push(row);
+      log(j.id, "reported the school's payment and Light Group's 20%", `${a.school_paid} ${a.currency} · ${a.reference}`); return { ok: true };
+    }
+    case "pay_visits": {
+      const p = pay(a.job_id); if (!p) throw new Error("Report the school's payment first");
+      for (const k of ["visit1_on", "visit1_hours", "visit2_on", "visit2_hours", "transport", "transport_note"]) if (a[k] !== undefined) p[k] = a[k] === "" ? null : a[k];
+      log(a.job_id, "recorded the training visits and transport", `transport ${p.transport}`); return { ok: true };
+    }
+    case "pay_view": { const p = pay(a.job_id); return { url: blobs[p.receipt_path] || "demo/" + encodeURIComponent("register JHS 1 B.jpg") }; }
+    case "pay_confirm": { const p = pay(a.job_id); p.status = "confirmed"; p.admin_note = a.note || null; job(a.job_id).fee_paid = true;
+      log(a.job_id, "confirmed Light Group's 20% was received"); return { ok: true }; }
+    case "pay_reject": { if (!a.note) throw new Error(FR ? "Écrivez dans la note ce qui ne va pas" : "Write in the note what is wrong");
+      const p = pay(a.job_id); p.status = "rejected"; p.admin_note = a.note; log(a.job_id, "sent the payment back to the agent", a.note); return { ok: true }; }
+    case "pay_preview": return { settlement: settlement(pay(a.job_id), D) };
+    case "pay_settle": {
+      const p = pay(a.job_id), j = job(a.job_id);
+      if (!["sent", "confirmed", "deleted"].includes(j.status)) throw new Error(FR ? "L'établissement n'a pas encore reçu son fichier" : "The school has not received its file yet");
+      const st = settlement(p, D); if (!st.visits_ok) throw new Error("Both visits first");
+      Object.assign(p, { status: "settled", settled_at: new Date().toISOString(), refund: st.refund, bonus: st.bonus, bonus_to: st.bonus_to,
+        bonus_from_agent: st.bonus_from_agent, agent_gets: st.agent_gets, lg_keeps: st.lg_keeps });
+      log(a.job_id, "settled the job", `${st.agent_gets} ${p.currency} to the agent`); return { ok: true, settlement: st };
     }
     case "assign": { const j = job(a.job_id); j.agent_id = a.agent_id || null; if (a.agent_id && j.status === "received") j.status = "working";
       log(j.id, "assigned the job", D.staff.find((s) => s.id === a.agent_id)?.full_name || "nobody"); return { ok: true }; }

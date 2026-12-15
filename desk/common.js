@@ -99,3 +99,25 @@ export const CHECKLIST = {
   ],
 };
 export const TICKS = { en: { sent: "Sent", na: "Not available", fill: "Please fill" }, fr: { sent: "Envoyé", na: "Non disponible", fill: "À remplir" } };
+
+// ---------------- Setup Service money (same rules as the desk function)
+export const PRICES = [
+  { usd: 45, en: "Up to 300 students", fr: "Jusqu'à 300 élèves" },
+  { usd: 65, en: "301 to 1,000 students", fr: "De 301 à 1 000 élèves" },
+  { usd: 75, en: "Over 1,000 students", fr: "Plus de 1 000 élèves" },
+];
+// Where agents deposit Light Group's 20%. Leave empty until Light Group gives the account; the desk then says "ask Light Group".
+export const PAY_TO = {
+  mobile_money: "",   // e.g. "MTN MoMo 6XX XXX XXX — LIGHT GROUP"
+  bank: "",           // e.g. "Bank name · account name · IBAN/SWIFT"
+};
+export const PAY_STATUS = {
+  en: { none: "Not reported yet", reported: "Waiting for Light Group to check", confirmed: "20% received ✔", rejected: "Sent back — see the note", settled: "Settled ✔" },
+  fr: { none: "Pas encore déclaré", reported: "En attente de vérification par Light Group", confirmed: "20 % reçus ✔", rejected: "Renvoyé — voir la note", settled: "Réglé ✔" },
+};
+const NO_CENTS = ["XAF", "XOF", "JPY", "KRW", "UGX", "RWF", "GNF", "BIF", "KMF", "DJF", "VND", "CLP", "PYG", "ISK"];
+export function money(x, cur) {
+  if (x === null || x === undefined || x === "") return "—";
+  const d = NO_CENTS.includes(String(cur).toUpperCase()) ? 0 : 2;
+  return `${Number(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })} ${cur || ""}`.trim();
+}

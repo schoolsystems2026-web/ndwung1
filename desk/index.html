@@ -18,7 +18,7 @@
 <div id="modal" class="modal hide"><div class="box"><div class="row"><b id="m-title"></b><span class="sp" style="flex:1"></span><button class="b alt" id="m-close">✕</button></div><div id="m-body"></div></div></div>
 <footer class="f" id="foot">© Light Group · NDWUNG1 Setup Desk · every action on this desk is recorded</footer>
 <script type="module">
-import { sb, fn, $, $$, esc, when, size, pickLang, saveLang, badge, STATUS, CHECKLIST, TICKS } from "./common.js";
+import { sb, fn, $, $$, esc, when, size, pickLang, saveLang, badge, STATUS, CHECKLIST, TICKS, PRICES, PAY_TO, PAY_STATUS, money, shrinkPhoto } from "./common.js";
 import { DEMO, practiceBanner } from "./common.js";
 import * as XLSX from "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
 
@@ -50,6 +50,19 @@ const T = {
     warnDate: "{n} dates not in DD/MM/YYYY", warnSex: "{n} students without sex M/F", warnName: "{n} students without a surname", warnClass: "{n} students without a class",
     warnPhone: "{n} parent phones without the country code (+…)", perClass: "Students per class", fileTooBig: "This file is big; it may take a moment.",
     viewOnly: "You can only look at this file.", downloadNote: "Opening is recorded.",
+    money: "Money", payTitle: "Payment and training visits", price: "School's price", schoolPaid: "What the school paid you", currency: "Currency",
+    lgShare: "Light Group's 20% to deposit", method: "How you deposited it", mm: "Mobile Money (Cameroon)", bank: "Bank deposit (other countries)",
+    ref: "Transaction / deposit reference", receipt: "Photo or PDF of the receipt", payTo: "Deposit to", askLG: "Ask Light Group for the account details before you deposit.",
+    report: "Send the payment report", payStatus: "Payment", adminNote: "Light Group's note", openReceipt: "Open the receipt",
+    confirmPay: "Confirm: the 20% was received", rejectPay: "Send back to the agent", needNote: "Write in the note what is wrong.",
+    visits: "Training visits (at least 2, at least 2 hours each)", visit: "Visit", date: "Date", hours: "Hours", transport: "Your transport cost (whole job)",
+    transportNote: "Transport details (routes, fares)", saveVisits: "Save visits and transport", settle: "Settle the job",
+    settleP: "When the school has its file and both visits are done. Light Group then pays from its 20% only.",
+    sRefund: "Transport refund", trSpent: "spent", sBonus: "Referral bonus to", sFromAgent: "of it taken from the agent's refund", sAgent: "Send to the agent", sLG: "Light Group keeps",
+    notReady: "Not ready yet: both visits must be recorded with at least 2 hours each.", forceBuild: "Build before the 20% is confirmed",
+    needPay: "Light Group must confirm its 20% before the school is built.", refBy: "Referred by", noRef: "— nobody —",
+    payRules: "You keep 80%. Deposit Light Group's 20% and send the receipt here. After the 2 training visits Light Group refunds your transport from its 20%: all of it if it is not more than the 20%, otherwise half (never more than the 20%).",
+    payHint: "Agents: report the payment from the school's page.", total: "Total", noPay: "No payments yet.",
   },
   fr: {
     title: "Bureau d'installation", out: "Se déconnecter", signin: "Connexion au bureau d'installation", email: "E-mail", password: "Mot de passe", go: "Se connecter",
@@ -78,6 +91,19 @@ const T = {
     warnDate: "{n} dates pas au format JJ/MM/AAAA", warnSex: "{n} élèves sans sexe M/F", warnName: "{n} élèves sans nom", warnClass: "{n} élèves sans classe",
     warnPhone: "{n} téléphones de parents sans indicatif (+…)", perClass: "Élèves par classe", fileTooBig: "Ce fichier est grand ; cela peut prendre un moment.",
     viewOnly: "Vous pouvez seulement regarder ce fichier.", downloadNote: "L'ouverture est enregistrée.",
+    money: "Argent", payTitle: "Paiement et visites de formation", price: "Prix de l'établissement", schoolPaid: "Ce que l'établissement vous a payé", currency: "Monnaie",
+    lgShare: "20 % de Light Group à déposer", method: "Comment vous l'avez déposé", mm: "Mobile Money (Cameroun)", bank: "Dépôt bancaire (autres pays)",
+    ref: "Référence de la transaction / du dépôt", receipt: "Photo ou PDF du reçu", payTo: "Déposer sur", askLG: "Demandez à Light Group les coordonnées du compte avant de déposer.",
+    report: "Envoyer la déclaration de paiement", payStatus: "Paiement", adminNote: "Note de Light Group", openReceipt: "Ouvrir le reçu",
+    confirmPay: "Confirmer : les 20 % sont reçus", rejectPay: "Renvoyer à l'agent", needNote: "Écrivez dans la note ce qui ne va pas.",
+    visits: "Visites de formation (au moins 2, au moins 2 heures chacune)", visit: "Visite", date: "Date", hours: "Heures", transport: "Votre coût de transport (tout le dossier)",
+    transportNote: "Détails du transport (trajets, tarifs)", saveVisits: "Enregistrer les visites et le transport", settle: "Régler le dossier",
+    settleP: "Quand l'établissement a son fichier et que les deux visites sont faites. Light Group paie alors uniquement sur ses 20 %.",
+    sRefund: "Remboursement du transport", trSpent: "dépensé", sBonus: "Prime de parrainage pour", sFromAgent: "dont une partie prise sur le remboursement de l'agent", sAgent: "À envoyer à l'agent", sLG: "Light Group garde",
+    notReady: "Pas encore prêt : les deux visites doivent être enregistrées avec au moins 2 heures chacune.", forceBuild: "Construire avant la confirmation des 20 %",
+    needPay: "Light Group doit confirmer ses 20 % avant la construction de l'établissement.", refBy: "Recommandé par", noRef: "— personne —",
+    payRules: "Vous gardez 80 %. Déposez les 20 % de Light Group et envoyez le reçu ici. Après les 2 visites de formation, Light Group rembourse votre transport sur ses 20 % : en entier s'il ne dépasse pas les 20 %, sinon la moitié (jamais plus que les 20 %).",
+    payHint: "Agents : déclarez le paiement depuis la page de l'établissement.", total: "Total", noPay: "Aucun paiement pour l'instant.",
   },
 };
 const ACT_FR = { "created the job": "a créé le dossier", "changed the job details": "a modifié le dossier", "opened the school's upload link": "a ouvert le lien de l'établissement",
@@ -87,7 +113,11 @@ const ACT_FR = { "created the job": "a créé le dossier", "changed the job deta
   "added a person to the desk": "a ajouté une personne au bureau", "changed a person's details": "a modifié une personne",
   "school sent a file": "a envoyé un fichier", "school removed a file": "a retiré un fichier", "school said everything is sent": "a dit avoir tout envoyé",
   "school confirmed NDWUNG1 works": "a confirmé que NDWUNG1 fonctionne", "built the school file and e-mailed it to the school": "a construit le fichier et l'a envoyé par e-mail",
-  "build failed": "construction échouée", "deleted the school's files (time up)": "a supprimé les fichiers (délai passé)" };
+  "build failed": "construction échouée",
+  "reported the school's payment and Light Group's 20%": "a déclaré le paiement de l'établissement et les 20 % de Light Group",
+  "recorded the training visits and transport": "a enregistré les visites de formation et le transport", "looked at the payment receipt": "a regardé le reçu de paiement",
+  "confirmed Light Group's 20% was received": "a confirmé la réception des 20 % de Light Group", "sent the payment back to the agent": "a renvoyé le paiement à l'agent",
+  "settled the job": "a réglé le dossier", "deleted the school's files (time up)": "a supprimé les fichiers (délai passé)" };
 const WHO_FR = { school: "établissement", "build robot": "robot de construction", system: "système" };
 const act = (e) => lang === "fr" ? `<b>${esc(WHO_FR[e.who] || e.who)}</b> ${esc(ACT_FR[e.action] || e.action)}` : `<b>${esc(e.who)}</b> ${esc(e.action)}`;
 const ROLES = { en: { admin: "Administrator", reviewer: "Reviewer", agent: "Agent" }, fr: { admin: "Administrateur", reviewer: "Vérificateur", agent: "Agent" } };
@@ -197,11 +227,11 @@ async function main() {
     try { contacts = Object.fromEntries((await fn("desk", { action: "contacts" })).contacts.map((c) => [c.id, c])); } catch { contacts = {}; }
   } else staff = [me];
   if (view.job) return jobPage(view.job);
-  const tabs = boss ? ["jobs", "activity", ...(me.role === "admin" ? ["people"] : [])] : ["jobs"];
+  const tabs = boss ? ["jobs", "activity", ...(me.role === "admin" ? ["money", "people"] : [])] : ["jobs", "money"];
   app.innerHTML = `<div class="tabs">${tabs.map((k) => `<button data-t="${k}" class="${view.tab === k ? "on" : ""}">${t(k === "jobs" && !boss ? "myjobs" : k)}</button>`).join("")}
     ${me.role === "admin" ? `<button data-t="newjob" class="${view.tab === "newjob" ? "on" : ""}">+ ${t("newjob")}</button>` : ""}</div><div id="pane"></div>`;
   $$(".tabs button").forEach((b) => b.onclick = () => { view.tab = b.dataset.t; main(); });
-  ({ jobs: jobsPane, activity: activityPane, people: peoplePane, newjob: newJobPane })[view.tab]?.();
+  ({ jobs: jobsPane, activity: activityPane, money: moneyPane, people: peoplePane, newjob: newJobPane })[view.tab]?.();
 }
 const nameOf = (id) => staff.find((s) => s.id === id)?.full_name || "";
 
@@ -266,7 +296,8 @@ async function peoplePane() {
         <td>${s.role === "admin" ? "" : `<label><input type="checkbox" class="p_idc" ${s.id_checked ? "checked" : ""}> ${t("idc")}</label>
           <input type="date" class="p_agr" value="${s.agreement_signed || ""}"><label><input type="checkbox" class="p_trn" ${s.training_done ? "checked" : ""}> ${t("trn")}</label>
           <label><input type="checkbox" class="p_tst" ${s.test_passed ? "checked" : ""}> ${t("tst")}</label>`}</td>
-        <td>${s.role === "admin" ? "" : `<input class="p_pay" type="number" value="${s.pay_per_job ?? ""}" placeholder="${t("pay")}"><textarea class="p_notes" placeholder="${t("notes")}">${esc(s.notes || "")}</textarea>`}</td>
+        <td>${s.role === "admin" ? "" : `<label>${t("refBy")}</label><select class="p_ref"><option value="">${t("noRef")}</option>${staff.filter((x) => x.id !== s.id && x.role !== "admin").map((x) => `<option value="${x.id}" ${s.referred_by === x.id ? "selected" : ""}>${esc(x.full_name)}</option>`).join("")}</select>
+          <input class="p_pay" type="number" value="${s.pay_per_job ?? ""}" placeholder="${t("pay")}"><textarea class="p_notes" placeholder="${t("notes")}">${esc(s.notes || "")}</textarea>`}</td>
         <td>${s.role === "admin" ? "" : `<button class="b alt p_save">${t("save")}</button>`}</td></tr>`).join("")}</table></div>`;
   $("#ap_go").onclick = async () => {
     $("#ap_go").disabled = true;
@@ -281,7 +312,7 @@ async function peoplePane() {
     try {
       await fn("desk", { action: "set_staff", id: tr.dataset.id, status: $(".p_status", tr).value, id_checked: $(".p_idc", tr).checked,
         agreement_signed: $(".p_agr", tr).value || null, training_done: $(".p_trn", tr).checked, test_passed: $(".p_tst", tr).checked,
-        pay_per_job: $(".p_pay", tr).value || null, notes: $(".p_notes", tr).value });
+        pay_per_job: $(".p_pay", tr).value || null, notes: $(".p_notes", tr).value, referred_by: $(".p_ref", tr).value || null });
       b.textContent = t("saved"); setTimeout(() => { b.textContent = t("save"); }, 2000);
     } catch (e) { alert(e.message); }
   });
@@ -316,6 +347,7 @@ async function jobPage(id) {
     ${job.report ? `<pre class="mono" style="white-space:pre-wrap">${esc(job.report)}</pre>` : ""}</div>
   ${canWork ? `<div class="card" id="ed"><h2>${t("editor")}</h2><p class="muted">${t("editorP")}</p>
     <button class="b alt" id="blank">${t("blank")}</button><div id="sheet"></div></div>` : ""}
+  ${me.role === "admin" || (me.role === "agent" && job.agent_id === me.id) ? `<div class="card" id="paycard"></div>` : ""}
   <div class="card"><h2>${t("checklist")}</h2>${checklist}</div>
   <div class="card"><h2>${t("log")}</h2><div class="log">${(events || []).map((e) => `<div><span class="muted">${when(e.at, lang)}</span> · ${act(e)}${e.detail ? ` — ${esc(e.detail)}` : ""}</div>`).join("") || t("none")}</div></div>`;
   $("#bk").onclick = back;
@@ -323,6 +355,7 @@ async function jobPage(id) {
   $$(".ed").forEach((b) => b.onclick = () => editFile(job, b.dataset.id));
   if ($("#blank")) $("#blank").onclick = () => editBlank(job);
   actions(job, finals.length > 0);
+  if ($("#paycard")) payCard(job);
 }
 function back() { view.job = null; sheet = null; main(); }
 
@@ -333,7 +366,7 @@ function actions(job, hasForm) {
   if (boss && ["review", "failed", "working"].includes(job.status)) {
     h += `<label>${t("note")}</label><textarea id="a_note"></textarea>`;
     if (job.status === "review" || job.status === "failed") h += `<button class="b alt" id="a_back">${t("sendBack")}</button>`;
-    h += `<button class="b gold" id="a_build" ${hasForm ? "" : "disabled"}>${t("build")}</button><p class="muted">${t("buildP")}</p>`;
+    h += `<button class="b gold" id="a_build" ${hasForm ? "" : "disabled"}>${t("build")}</button>${admin ? ` <label style="display:inline"><input type="checkbox" id="a_force"> ${t("forceBuild")}</label>` : ""}<p class="muted">${t("buildP")} ${t("needPay")}</p>`;
   }
   if (admin && !["deleted"].includes(job.status)) {
     const agents = staff.filter((s) => s.role !== "admin" && s.status !== "suspended");
@@ -350,7 +383,7 @@ function actions(job, hasForm) {
   };
   if ($("#a_submit")) $("#a_submit").onclick = () => run({ action: "submit" });
   if ($("#a_back")) $("#a_back").onclick = () => run({ action: "send_back" });
-  if ($("#a_build")) twice($("#a_build"), () => run({ action: "build" }));
+  if ($("#a_build")) twice($("#a_build"), () => run({ action: "build", force: !!$("#a_force")?.checked }));
   if ($("#a_assign")) $("#a_assign").onclick = () => run({ action: "assign", agent_id: $("#a_agent").value || null });
   if ($("#a_paid")) $("#a_paid").onchange = () => run({ action: "edit_job", fee_paid: $("#a_paid").checked });
   if ($("#a_cancel")) twice($("#a_cancel"), () => run({ action: "cancel" }));
@@ -358,12 +391,113 @@ function actions(job, hasForm) {
   if ($("#a_link")) $("#a_link").onclick = async () => {
     const r = await fn("desk", { action: "link", job_id: job.id });
     const fr = job.language === "fr", c = contacts[job.id] || {};
-    const msg = fr ? `Bonjour ${c.contact_name || ""},\n\nMerci d'avoir choisi le Service d'installation NDWUNG1 pour ${job.school_name}.\n\nVoici le lien privé de votre établissement pour nous envoyer vos informations (formulaire, listes, photos, logo, cachet, signature) :\n${r.link}\n\nSur cette page, vous trouverez le formulaire Excel et la liste à cocher. Pour chaque élément, cochez « Envoyé », « Non disponible » ou « À remplir ». Quand tout est envoyé, appuyez sur « Nous avons tout envoyé ».\n\nVos fichiers sont privés et seront supprimés dans les 14 jours après votre confirmation que NDWUNG1 fonctionne.\n\nCordialement,\nLight Group — NDWUNG1\nhello@ndwung1.com`
-      : `Hello ${c.contact_name || ""},\n\nThank you for choosing the NDWUNG1 Setup Service for ${job.school_name}.\n\nHere is your school's private link to send us your details (form, lists, photos, logo, stamp, signature):\n${r.link}\n\nOn that page you will find the Excel form and the checklist. For each item, tick "Sent", "Not available" or "Please fill". When everything is sent, press "We have sent everything".\n\nYour files are private and will be deleted within 14 days after you confirm NDWUNG1 works.\n\nKind regards,\nLight Group — NDWUNG1\nhello@ndwung1.com`;
+    const msg = fr ? `Bonjour ${c.contact_name || ""},\n\nMerci d'avoir choisi le Service d'installation NDWUNG1 pour ${job.school_name}.\n\nVoici le lien privé de votre établissement pour nous envoyer vos informations (formulaire, listes, photos, logo, cachet, signature) :\n${r.link}\n\nSur cette page, vous trouverez le formulaire Excel et la liste à cocher. Pour chaque élément, cochez « Envoyé », « Non disponible » ou « À remplir ». Quand tout est envoyé, appuyez sur « Nous avons tout envoyé ».\n\nVos fichiers sont privés et seront supprimés 30 jours après votre confirmation que NDWUNG1 fonctionne.\n\nCordialement,\nLight Group — NDWUNG1\nhello@ndwung1.com`
+      : `Hello ${c.contact_name || ""},\n\nThank you for choosing the NDWUNG1 Setup Service for ${job.school_name}.\n\nHere is your school's private link to send us your details (form, lists, photos, logo, stamp, signature):\n${r.link}\n\nOn that page you will find the Excel form and the checklist. For each item, tick "Sent", "Not available" or "Please fill". When everything is sent, press "We have sent everything".\n\nYour files are private and will be deleted 30 days after you confirm NDWUNG1 works.\n\nKind regards,\nLight Group — NDWUNG1\nhello@ndwung1.com`;
     $("#a_linkbox").innerHTML = `<p>${t("jobLink")}</p><p class="mono">${esc(r.link)}</p>
       <label>${esc(fr ? T.fr.msgSubject : T.en.msgSubject)}</label><textarea id="a_msgtext" style="min-height:220px">${esc(msg)}</textarea><button class="b alt" id="a_copy">${t("copy")}</button>`;
     $("#a_copy").onclick = async () => { await navigator.clipboard.writeText($("#a_msgtext").value); $("#a_copy").textContent = t("copied"); };
   };
+}
+
+// ------------------------------------------------------------------ money
+async function payCard(job) {
+  const box = $("#paycard"), admin = me.role === "admin";
+  const { data: p } = await sb.from("payments").select("*").eq("job_id", job.id).maybeSingle();
+  const st = p ? p.status : "none", cur = p?.currency || (/camer/i.test(job.country || "") ? "XAF" : "");
+  const canReport = !p || ["reported", "rejected"].includes(st);
+  const payTo = (m) => PAY_TO[m] ? esc(PAY_TO[m]) : `<i>${t("askLG")}</i>`;
+  let h = `<h2>${t("payTitle")}</h2><p>${t("payStatus")}: <b>${PAY_STATUS[lang][st]}</b></p>`;
+  if (p?.admin_note) h += `<div class="info"><b>${t("adminNote")}:</b> ${esc(p.admin_note)}</div>`;
+  if (p) h += `<table class="t"><tr><td>${t("price")}</td><td>$${p.price_usd}</td></tr><tr><td>${t("schoolPaid")}</td><td>${money(p.school_paid, p.currency)}</td></tr>
+    <tr><td>${t("lgShare")}</td><td><b>${money(p.school_paid * 0.2, p.currency)}</b></td></tr><tr><td>${t("method")}</td><td>${p.method === "bank" ? t("bank") : t("mm")} · ${esc(p.reference || "")}</td></tr></table>
+    ${p.receipt_path ? `<button class="b alt" id="p_open">${t("openReceipt")}</button>` : ""}`;
+  if (me.role === "agent" && canReport) {
+    h += `<p class="muted">${t("payRules")}</p><div class="grid2">
+      <div><label>${t("price")}</label><select id="p_price">${PRICES.map((x) => `<option value="${x.usd}" ${p?.price_usd == x.usd ? "selected" : ""}>$${x.usd} — ${x[lang]}</option>`).join("")}</select></div>
+      <div><label>${t("schoolPaid")}</label><div class="row"><input id="p_paid" type="number" min="0" step="any" value="${p?.school_paid ?? ""}" style="width:60%"><input id="p_cur" value="${esc(cur)}" placeholder="XAF, GHS, USD…" style="width:35%"></div></div>
+      <div><label>${t("lgShare")}</label><p id="p_share" class="mono">—</p></div>
+      <div><label>${t("method")}</label><select id="p_method"><option value="mobile_money" ${p?.method !== "bank" ? "selected" : ""}>${t("mm")}</option><option value="bank" ${p?.method === "bank" ? "selected" : ""}>${t("bank")}</option></select>
+        <p class="muted" id="p_to"></p></div>
+      <div><label>${t("ref")}</label><input id="p_ref" value="${esc(p?.reference || "")}"></div>
+      <div><label>${t("receipt")}</label><input id="p_file" type="file" accept="image/*,application/pdf"></div></div>
+      <button class="b" id="p_send">${t("report")}</button>`;
+  }
+  if (admin && st === "reported") h += `<label>${t("note")}</label><textarea id="p_note"></textarea><div class="row"><button class="b gold" id="p_ok">${t("confirmPay")}</button><button class="b alt" id="p_no">${t("rejectPay")}</button></div>`;
+  if (p && (me.role === "agent" || admin)) {
+    const lock = st === "settled";
+    h += `<h3>${t("visits")}</h3><div class="grid2">${[1, 2].map((n) => `<div><label>${t("visit")} ${n} — ${t("date")} / ${t("hours")}</label><div class="row">
+        <input type="date" id="v${n}d" value="${p[`visit${n}_on`] || ""}" ${lock ? "disabled" : ""} style="width:60%"><input type="number" min="0" step="0.5" id="v${n}h" value="${p[`visit${n}_hours`] ?? ""}" ${lock ? "disabled" : ""} style="width:35%"></div></div>`).join("")}
+      <div><label>${t("transport")} (${esc(p.currency)})</label><input type="number" min="0" step="any" id="v_tr" value="${p.transport ?? 0}" ${lock ? "disabled" : ""}></div>
+      <div><label>${t("transportNote")}</label><input id="v_trn" value="${esc(p.transport_note || "")}" ${lock ? "disabled" : ""}></div></div>
+      ${lock ? "" : `<button class="b alt" id="v_save">${t("saveVisits")}</button>`}`;
+  }
+  if (st === "settled") h += `<h3>${t("settle")}</h3>${settleTable(p, p)}`;
+  if (admin && st === "confirmed") h += `<h3>${t("settle")}</h3><p class="muted">${t("settleP")}</p><div id="p_prev"></div><button class="b gold" id="p_settle">${t("settle")}</button>`;
+  box.innerHTML = h + `<div id="p_msg"></div>`;
+  const msg = (e) => { $("#p_msg").innerHTML = err(e); };
+  const again = () => jobPage(job.id);
+  if ($("#p_open")) $("#p_open").onclick = async () => { try { const r = await fn("desk", { action: "pay_view", job_id: job.id }); window.open(r.url, "_blank", "noopener"); } catch (e) { msg(e); } };
+  if ($("#p_send")) {
+    const share = () => { const v = Number($("#p_paid").value); $("#p_share").textContent = v > 0 ? money(v * 0.2, $("#p_cur").value.trim().toUpperCase()) : "—"; };
+    const to = () => { $("#p_to").innerHTML = `${t("payTo")}: ${payTo($("#p_method").value)}`; };
+    $("#p_paid").oninput = share; $("#p_cur").oninput = share; $("#p_method").onchange = to; share(); to();
+    $("#p_send").onclick = async () => {
+      $("#p_send").disabled = true;
+      try {
+        let path = p?.receipt_path || null;
+        const f = $("#p_file").files[0];
+        if (f) {
+          const file = await shrinkPhoto(f, 1600);
+          const u = await fn("desk", { action: "pay_receipt", job_id: job.id, name: file.name });
+          const { error } = await sb.storage.from("jobs").uploadToSignedUrl(u.path, u.token, file);
+          if (error) throw error;
+          path = u.path;
+        }
+        await fn("desk", { action: "pay_report", job_id: job.id, price_usd: Number($("#p_price").value), school_paid: Number($("#p_paid").value),
+          currency: $("#p_cur").value.trim().toUpperCase(), method: $("#p_method").value, reference: $("#p_ref").value.trim(), receipt_path: path });
+        again();
+      } catch (e) { msg(e); $("#p_send").disabled = false; }
+    };
+  }
+  if ($("#p_ok")) $("#p_ok").onclick = async () => { try { await fn("desk", { action: "pay_confirm", job_id: job.id, note: $("#p_note").value }); again(); } catch (e) { msg(e); } };
+  if ($("#p_no")) $("#p_no").onclick = async () => { try { await fn("desk", { action: "pay_reject", job_id: job.id, note: $("#p_note").value }); again(); } catch (e) { msg(e); } };
+  if ($("#v_save")) $("#v_save").onclick = async () => {
+    try {
+      await fn("desk", { action: "pay_visits", job_id: job.id, visit1_on: $("#v1d").value, visit1_hours: $("#v1h").value, visit2_on: $("#v2d").value,
+        visit2_hours: $("#v2h").value, transport: $("#v_tr").value || 0, transport_note: $("#v_trn").value });
+      again();
+    } catch (e) { msg(e); }
+  };
+  if ($("#p_prev")) {
+    try {
+      const { settlement: s } = await fn("desk", { action: "pay_preview", job_id: job.id });
+      $("#p_prev").innerHTML = settleTable(s, p) + (s.visits_ok ? "" : `<p class="err">${t("notReady")}</p>`);
+      if (!s.visits_ok) $("#p_settle").disabled = true;
+    } catch (e) { msg(e); }
+    twice($("#p_settle"), async () => { try { await fn("desk", { action: "pay_settle", job_id: job.id }); again(); } catch (e) { msg(e); } });
+  }
+}
+function settleTable(s, p) {
+  const c = p.currency;
+  return `<table class="t"><tr><td>${t("lgShare")}</td><td>${money(p.school_paid * 0.2, c)}</td></tr>
+    <tr><td>${t("sRefund")} (${t("trSpent")}: ${money(p.transport, c)})</td><td>${money(s.refund, c)}</td></tr>
+    ${Number(s.bonus) ? `<tr><td>${t("sBonus")} ${esc(nameOf(s.bonus_to) || "…")}${Number(s.bonus_from_agent) ? ` (${money(s.bonus_from_agent, c)} ${t("sFromAgent")})` : ""}</td><td>${money(s.bonus, c)}</td></tr>` : ""}
+    <tr><td><b>${t("sAgent")}</b></td><td><b>${money(s.agent_gets, c)}</b></td></tr>
+    <tr><td>${t("sLG")}</td><td>${money(s.lg_keeps, c)}</td></tr></table>`;
+}
+async function moneyPane() {
+  const [{ data: pays, error }, { data: jobs }] = await Promise.all([sb.from("payments").select("*").order("reported_at", { ascending: false }),
+    sb.from("jobs").select("id,ref,school_name")]);
+  if (error) { $("#pane").innerHTML = err(error); return; }
+  const jn = Object.fromEntries((jobs || []).map((j) => [j.id, j]));
+  const admin = me.role === "admin";
+  $("#pane").innerHTML = `<div class="card"><h2>${t("money")}</h2>${admin ? "" : `<p class="muted">${t("payRules")}</p>`}
+    ${(pays || []).length ? `<table class="t"><tr><th>${t("school")}</th>${admin ? `<th>${t("agent")}</th>` : ""}<th>${t("schoolPaid")}</th><th>${t("lgShare")}</th><th>${t("status")}</th><th>${t("sAgent")}</th>${admin ? `<th>${t("sLG")}</th>` : ""}</tr>
+      ${pays.map((p) => `<tr class="click" data-id="${p.job_id}"><td><b>${esc(jn[p.job_id]?.school_name || "")}</b><br><span class="muted">${esc(jn[p.job_id]?.ref || "")}</span></td>
+        ${admin ? `<td>${esc(nameOf(p.agent_id))}</td>` : ""}<td>${money(p.school_paid, p.currency)}</td><td>${money(p.school_paid * 0.2, p.currency)}</td>
+        <td>${PAY_STATUS[lang][p.status]}</td><td>${p.status === "settled" ? money(p.agent_gets, p.currency) : "—"}</td>${admin ? `<td>${p.status === "settled" ? money(p.lg_keeps, p.currency) : "—"}</td>` : ""}</tr>`).join("")}</table>`
+      : `<p class="muted">${t("noPay")}</p>`}</div>`;
+  $$("tr.click").forEach((r) => r.onclick = () => { view.job = r.dataset.id; main(); });
 }
 
 // ------------------------------------------------------------------ viewing files
