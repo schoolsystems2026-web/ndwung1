@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NDWUNG1 Setup Service — confirm</title>
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<header class="top"><span class="brand">NDWUNG1 <small>Setup Service</small></span><span class="sp"></span>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select></header>
+<main><div class="card narrow" id="app"></div></main>
+<footer class="f">© Light Group · <a href="https://ndwung1.com">ndwung1.com</a> · hello@ndwung1.com</footer>
+<script type="module">
+import { fn, $, esc, pickLang, saveLang } from "./common.js";
+const T = {
+  en: { h: "Does NDWUNG1 work for your school?", p: "You restored your school file, signed in and changed the password? Press the button. We will then delete our copy of everything you sent within 14 days.",
+    note: "Anything to tell us? (optional)", yes: "Yes, NDWUNG1 works", thanks: "Thank you, {school}! Welcome to NDWUNG1.", bad: "This link is not valid, or your school file has not been sent yet. Write to hello@ndwung1.com.",
+    help: "Something is not working? Reply to the e-mail you received, or write to hello@ndwung1.com." },
+  fr: { h: "NDWUNG1 fonctionne-t-il pour votre établissement ?", p: "Vous avez restauré le fichier de votre établissement, vous vous êtes connecté et avez changé le mot de passe ? Appuyez sur le bouton. Nous supprimerons alors notre copie de tout ce que vous avez envoyé dans les 14 jours.",
+    note: "Quelque chose à nous dire ? (facultatif)", yes: "Oui, NDWUNG1 fonctionne", thanks: "Merci, {school} ! Bienvenue dans NDWUNG1.", bad: "Ce lien n'est pas valide, ou le fichier de votre établissement n'a pas encore été envoyé. Écrivez à hello@ndwung1.com.",
+    help: "Quelque chose ne marche pas ? Répondez à l'e-mail reçu, ou écrivez à hello@ndwung1.com." },
+};
+let lang = pickLang();
+const t = (k, v = {}) => T[lang][k].replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+$("#lang").value = lang;
+$("#lang").onchange = (e) => { lang = e.target.value; saveLang(lang); draw(); };
+function draw() {
+  $("#app").innerHTML = `<h2>${t("h")}</h2><p>${t("p")}</p><label>${t("note")}</label><textarea id="note"></textarea>
+    <button class="b" id="yes">${t("yes")}</button><p class="muted">${t("help")}</p><div id="msg"></div>`;
+  $("#yes").onclick = async () => {
+    $("#yes").disabled = true;
+    try {
+      const r = await fn("school", { action: "confirm", token: location.hash.slice(1), note: $("#note").value }, false);
+      $("#app").innerHTML = `<h2>✔</h2><div class="ok">${esc(t("thanks", { school: r.school }))}</div>`;
+    } catch { $("#msg").innerHTML = `<div class="err">${t("bad")}</div>`; $("#yes").disabled = false; }
+  };
+}
+draw();
+</script>
+</body>
+</html>

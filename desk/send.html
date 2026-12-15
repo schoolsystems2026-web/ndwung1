@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NDWUNG1 Setup Service — send your school's details</title>
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<header class="top"><span class="brand">NDWUNG1 <small id="t-title">Setup Service</small></span><span class="sp"></span>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select></header>
+<main id="app"><div class="card"><p class="muted">…</p></div></main>
+<footer class="f">© Light Group · <a href="https://ndwung1.com">ndwung1.com</a> · hello@ndwung1.com</footer>
+<script type="module">
+import { sb, fn, $, $$, esc, size, pickLang, saveLang, shrinkPhoto, badge, CHECKLIST, TICKS } from "./common.js";
+
+const T = {
+  en: {
+    title: "Setup Service", bad: "This link is not valid or the job is closed. Please write to hello@ndwung1.com.",
+    hello: "Send your school's details", job: "Job", intro: "Light Group will set up <b>{school}</b> in NDWUNG1 for you. Send what you have below, tick the checklist, then press <b>We have sent everything</b>. You can come back to this page with the same link.",
+    getForm: "1. Get the form", getFormP: "The easiest way: fill our Excel form (one sheet each for the school, students, staff, subjects and fees). Lists in Word or Excel, PDFs, or clear photos of registers also work.",
+    dlForm: "Download the Excel form", dlList: "Checklist (PDF)",
+    up: "2. Send your files", secForm: "Form, lists and registers", secFormP: "The filled Excel form, or any lists (Excel, Word, PDF) and photos of register pages.",
+    secBrand: "Logo, stamp and signature", secBrandP: "Stamp and signature: on white paper, photographed flat and sharp.",
+    logo: "Logo", stamp: "School stamp", sign: "Principal's signature",
+    secPhotos: "Student photos", secPhotosP: "Name each photo with the student's full name or student number, e.g. <i>MENSAH Kwame.jpg</i>. You may also send one .zip per class. Big photos are made smaller automatically.",
+    secStaff: "Staff photos", secStaffP: "Name each photo with the staff member's full name, e.g. <i>Mrs Akua DANSO.jpg</i>.",
+    secOther: "Anything else", choose: "Choose files", drop: "or drop them here",
+    sending: "Sending {n} of {t}…", sent: "Sent", remove: "Remove", none: "Nothing sent yet.",
+    yours: "Files you have sent", check: "3. Tick the checklist", checkP: "For each item: <b>Sent</b> (it is in your files), <b>Not available</b> (you don't have it or prefer not to share it — you can add it later yourself), or <b>Please fill</b> (we type it in from what you sent).",
+    note: "Note for the desk (optional)", save: "Save the checklist", saved: "Saved.",
+    done: "We have sent everything", doneOk: "Thank you! The desk has your files. We will write to you when your school is ready.",
+    closed: "Your files are with the desk now — sending is closed. Status:", privacy: "Your files are private: only the Light Group desk can open them, every opening is recorded, and everything is deleted within 14 days after you confirm NDWUNG1 works.",
+    tooBig: "{f} is too big (50 MB maximum).", failed: "Could not send {f}: {e}",
+  },
+  fr: {
+    title: "Service d'installation", bad: "Ce lien n'est pas valide ou le dossier est fermé. Écrivez à hello@ndwung1.com.",
+    hello: "Envoyez les informations de votre établissement", job: "Dossier", intro: "Light Group va installer <b>{school}</b> dans NDWUNG1 pour vous. Envoyez ce que vous avez ci-dessous, cochez la liste, puis appuyez sur <b>Nous avons tout envoyé</b>. Vous pouvez revenir sur cette page avec le même lien.",
+    getForm: "1. Prenez le formulaire", getFormP: "Le plus simple : remplissez notre formulaire Excel (une feuille pour l'établissement, les élèves, le personnel, les matières et les frais). Des listes Word ou Excel, des PDF ou des photos nettes des registres conviennent aussi.",
+    dlForm: "Télécharger le formulaire Excel", dlList: "Liste à cocher (PDF)",
+    up: "2. Envoyez vos fichiers", secForm: "Formulaire, listes et registres", secFormP: "Le formulaire Excel rempli, ou des listes (Excel, Word, PDF) et des photos des pages des registres.",
+    secBrand: "Logo, cachet et signature", secBrandP: "Cachet et signature : sur papier blanc, photographiés bien à plat et nets.",
+    logo: "Logo", stamp: "Cachet de l'établissement", sign: "Signature du chef d'établissement",
+    secPhotos: "Photos des élèves", secPhotosP: "Nommez chaque photo avec le nom complet ou le matricule de l'élève, ex. <i>NGONO Marie.jpg</i>. Vous pouvez aussi envoyer un .zip par classe. Les grandes photos sont réduites automatiquement.",
+    secStaff: "Photos du personnel", secStaffP: "Nommez chaque photo avec le nom complet, ex. <i>Mme Akua DANSO.jpg</i>.",
+    secOther: "Autre chose", choose: "Choisir des fichiers", drop: "ou déposez-les ici",
+    sending: "Envoi {n} sur {t}…", sent: "Envoyé", remove: "Retirer", none: "Rien envoyé pour l'instant.",
+    yours: "Fichiers envoyés", check: "3. Cochez la liste", checkP: "Pour chaque élément : <b>Envoyé</b> (il est dans vos fichiers), <b>Non disponible</b> (vous ne l'avez pas ou préférez ne pas le partager — vous pourrez l'ajouter plus tard), ou <b>À remplir</b> (nous le saisissons à partir de ce que vous avez envoyé).",
+    note: "Note pour le bureau (facultatif)", save: "Enregistrer la liste", saved: "Enregistré.",
+    done: "Nous avons tout envoyé", doneOk: "Merci ! Le bureau a vos fichiers. Nous vous écrirons quand votre établissement sera prêt.",
+    closed: "Vos fichiers sont au bureau — l'envoi est fermé. État :", privacy: "Vos fichiers sont privés : seul le bureau de Light Group peut les ouvrir, chaque ouverture est enregistrée, et tout est supprimé dans les 14 jours après votre confirmation que NDWUNG1 fonctionne.",
+    tooBig: "{f} est trop grand (50 Mo maximum).", failed: "Impossible d'envoyer {f} : {e}",
+  },
+};
+const token = location.hash.slice(1);
+let lang = pickLang(), info = null;
+const t = (k, v = {}) => (T[lang][k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+$("#lang").value = lang;
+$("#lang").onchange = (e) => { lang = e.target.value; saveLang(lang); render(); };
+
+async function load() {
+  try {
+    info = await fn("school", { action: "info", token }, false);
+    if (!new URLSearchParams(location.search).get("lang") && !localStorage.getItem("desk-lang")) { lang = info.language; $("#lang").value = lang; }
+    render();
+  } catch (e) {
+    $("#app").innerHTML = `<div class="card"><div class="err">${esc(t("bad"))}</div></div>`;
+  }
+}
+
+function section(id, title, p, multiple = true, accept = "") {
+  return `<h3>${t(title)}</h3><p class="muted">${t(p)}</p>
+    <div class="drop" data-sec="${id}"><input type="file" ${multiple ? "multiple" : ""} ${accept ? `accept="${accept}"` : ""} class="hide">
+    <button class="b alt pick">${t("choose")}</button> <span class="muted">${t("drop")}</span>
+    <div class="prog hide"><div class="muted msg"></div><div class="bar"><i></i></div></div></div>`;
+}
+
+function render() {
+  document.documentElement.lang = lang;
+  $("#t-title").textContent = t("title");
+  if (!info) return;
+  const fileRows = info.files.length ? info.files.map((f) => `<tr><td>${esc(f.name)}</td><td class="muted">${esc(f.section)}</td><td class="muted">${size(f.size)}</td>
+      <td>${info.open && ["waiting", "received"].includes(info.status) ? `<button class="b alt rm" data-id="${f.id}">${t("remove")}</button>` : ""}</td></tr>`).join("")
+    : `<tr><td class="muted">${t("none")}</td></tr>`;
+  const ck = info.checklist || {};
+  const checklist = CHECKLIST[lang].map(([h, items]) => `<tr><th>${esc(h)}</th>${["sent", "na", "fill"].map((k) => `<th>${TICKS[lang][k]}</th>`).join("")}</tr>` +
+    items.map(([id, label]) => `<tr><td>${esc(label)}</td>${["sent", "na", "fill"].map((k) =>
+      `<td><input type="radio" name="ck_${id}" value="${k}" ${ck[id] === k ? "checked" : ""} ${info.open ? "" : "disabled"}></td>`).join("")}</tr>`).join("")).join("");
+  const form = lang === "fr" ? "Formulaire%20NDWUNG1%20Service%20d'installation.xlsx" : "NDWUNG1%20Setup%20Service%20form.xlsx";
+  const pdf = lang === "fr" ? "Service%20d'installation%20NDWUNG1%20-%20Ce%20qu'il%20faut%20nous%20envoyer.pdf" : "NDWUNG1%20Setup%20Service%20-%20What%20to%20send%20us.pdf";
+  $("#app").innerHTML = `
+  <div class="card"><h2>${t("hello")}</h2><p class="muted">${t("job")} ${esc(info.ref)} · ${badge(info.status, lang)}</p>
+    <p>${t("intro", { school: esc(info.school) })}</p><div class="info">${t("privacy")}</div></div>
+  ${info.open ? `
+  <div class="card"><h2>${t("getForm")}</h2><p>${t("getFormP")}</p>
+    <a class="b" href="forms/${form}" download>${t("dlForm")}</a> <a class="b alt" href="forms/${pdf}" target="_blank">${t("dlList")}</a></div>
+  <div class="card"><h2>${t("up")}</h2>
+    ${section("form", "secForm", "secFormP")}
+    <h3>${t("secBrand")}</h3><p class="muted">${t("secBrandP")}</p>
+    <div class="grid2">${["logo", "stamp", "sign"].map((k) => `<div class="drop" data-sec="brand" data-as="${k === "sign" ? "signature" : k}">
+      <b>${t(k)}</b><br><input type="file" accept="image/*" class="hide"><button class="b alt pick">${t("choose")}</button>
+      <div class="prog hide"><div class="muted msg"></div><div class="bar"><i></i></div></div></div>`).join("")}</div>
+    ${section("photos", "secPhotos", "secPhotosP", true, "image/*,.zip")}
+    ${section("staff", "secStaff", "secStaffP", true, "image/*,.zip")}
+    ${section("other", "secOther", "")}
+    <h3>${t("yours")}</h3><table class="t">${fileRows}</table></div>
+  <div class="card"><h2>${t("check")}</h2><p class="muted">${t("checkP")}</p>
+    <table class="t check">${checklist}</table>
+    <label>${t("note")}</label><textarea id="note">${esc(info.note || "")}</textarea>
+    <div class="row"><button class="b alt" id="save">${t("save")}</button><span id="savedmsg" class="muted"></span></div></div>
+  <div class="card"><button class="b gold" id="done">${t("done")}</button><div id="donemsg"></div></div>`
+  : `<div class="card"><div class="ok">${t("closed")} ${badge(info.status, lang)}</div><h3>${t("yours")}</h3><table class="t">${fileRows}</table></div>`}`;
+  wire();
+}
+
+function wire() {
+  $$(".drop").forEach((d) => {
+    const input = $("input[type=file]", d);
+    $(".pick", d).onclick = () => input.click();
+    input.onchange = () => send(d, [...input.files]);
+    d.ondragover = (e) => { e.preventDefault(); d.classList.add("on"); };
+    d.ondragleave = () => d.classList.remove("on");
+    d.ondrop = (e) => { e.preventDefault(); d.classList.remove("on"); send(d, [...e.dataTransfer.files]); };
+  });
+  $$(".rm").forEach((b) => b.onclick = async () => { b.disabled = true; await fn("school", { action: "remove", token, file_id: b.dataset.id }, false).catch(alert); load(); });
+  if ($("#save")) $("#save").onclick = () => saveChecklist(true);
+  if ($("#done")) $("#done").onclick = async () => {
+    $("#done").disabled = true;
+    try { await saveChecklist(false); await fn("school", { action: "done", token }, false); $("#donemsg").innerHTML = `<div class="ok">${t("doneOk")}</div>`; setTimeout(load, 2500); }
+    catch (e) { $("#donemsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; $("#done").disabled = false; }
+  };
+}
+
+async function saveChecklist(show) {
+  const c = {};
+  $$("input[type=radio]:checked").forEach((r) => { c[r.name.slice(3)] = r.value; });
+  await fn("school", { action: "checklist", token, checklist: c, note: $("#note").value }, false);
+  if (show) { $("#savedmsg").textContent = t("saved"); setTimeout(() => { $("#savedmsg").textContent = ""; }, 2500); }
+}
+
+async function send(drop, files) {
+  const sec = drop.dataset.sec, as = drop.dataset.as;
+  const prog = $(".prog", drop), msg = $(".msg", drop), bar = $(".bar i", drop);
+  prog.classList.remove("hide");
+  const errors = [];
+  for (let i = 0; i < files.length; i++) {
+    msg.textContent = t("sending", { n: i + 1, t: files.length });
+    bar.style.width = `${Math.round((i / files.length) * 100)}%`;
+    let f = files[i];
+    if (sec === "photos" || sec === "staff" || sec === "brand") f = await shrinkPhoto(f, sec === "brand" ? 1200 : 700);
+    let name = f.name;
+    if (as) name = `${as}.${(f.name.split(".").pop() || "png").toLowerCase()}`;
+    if (f.size > 50 * 1024 * 1024) { errors.push(t("tooBig", { f: name })); continue; }
+    try {
+      const up = await fn("school", { action: "upload", token, section: sec, name, size: f.size }, false);
+      const { error } = await sb.storage.from("jobs").uploadToSignedUrl(up.path, up.token, f, { contentType: f.type || "application/octet-stream" });
+      if (error) throw error;
+      await fn("school", { action: "uploaded", token, path: up.path, name, size: f.size }, false);
+    } catch (e) { errors.push(t("failed", { f: name, e: e.message })); }
+  }
+  bar.style.width = "100%";
+  msg.textContent = errors.length ? "" : t("sent");
+  if (errors.length) msg.innerHTML = `<div class="err">${errors.map(esc).join("<br>")}</div>`;
+  if ($("#save")) await saveChecklist(false).catch(() => {});
+  setTimeout(load, errors.length ? 6000 : 900);
+}
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NDWUNG1 Setup Desk</title>
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="desk.css">
+<script>window.__h = location.hash + "&" + location.search.slice(1);</script>
+</head>
+<body>
+<header class="top"><span class="brand">NDWUNG1 <small id="h-title">Setup Desk</small></span><span class="sp"></span>
+  <span id="h-user"></span>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select>
+  <button id="h-out" class="hide"></button></header>
+<main id="app"><div class="card narrow"><p class="muted">…</p></div></main>
+<div id="modal" class="modal hide"><div class="box"><div class="row"><b id="m-title"></b><span class="sp" style="flex:1"></span><button class="b alt" id="m-close">✕</button></div><div id="m-body"></div></div></div>
+<footer class="f">© Light Group · NDWUNG1 Setup Desk · every action on this desk is recorded</footer>
+<script type="module">
+import { sb, fn, $, $$, esc, when, size, pickLang, saveLang, badge, STATUS, CHECKLIST, TICKS } from "./common.js";
+import * as XLSX from "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
+
+const T = {
+  en: {
+    title: "Setup Desk", out: "Sign out", signin: "Sign in to the Setup Desk", email: "E-mail", password: "Password", go: "Sign in",
+    forgot: "Forgot your password?", sentReset: "If this e-mail is on the desk, a link to choose a new password is on its way.",
+    newpw: "Choose your password", newpw2: "Type it again", savepw: "Save my password", pwRule: "At least 10 characters. Do not use it anywhere else.", pwDiff: "The two passwords are different.",
+    mfaSet: "Set up the 2-step sign-in", mfaSetP: "Every desk member must use an authenticator app. 1) Install <b>Google Authenticator</b> or <b>Microsoft Authenticator</b> on your phone. 2) Scan this code with it (or type the key). 3) Type the 6-digit code the app shows.",
+    mfaKey: "Key", code: "6-digit code", verify: "Confirm", mfaAsk: "2-step sign-in", mfaAskP: "Open your authenticator app and type the 6-digit code for NDWUNG1.", badCode: "That code is not right. Try the newest code.",
+    noaccess: "Your account is not active on the desk. Contact Light Group.",
+    jobs: "Jobs", people: "People", activity: "Activity", newjob: "New job", myjobs: "My jobs", noJobs: "No jobs here.",
+    school: "School", country: "Country", status: "Status", agent: "Agent", lang: "Language", created: "Created", paid: "Paid", open: "Open",
+    all: "All", back: "← Back", contact: "Contact", fee: "Fee", feePaid: "Fee paid", note: "Note", deskNote: "Desk note",
+    schoolNote: "Note from the school", checklist: "School's checklist", files: "Files from the school", form: "Checked form", results: "Result",
+    view: "Open", log: "What happened (recorded)", none: "Nothing yet.",
+    editor: "Form editor", editorP: "Open the school's Excel form (or start a blank one), type in what is missing from the other files, correct mistakes, then save. Only what is in this form goes into the school.",
+    openForm: "Open this form in the editor", blank: "Start a blank form", saveForm: "Save the checked form", savedForm: "Saved. The form is on the desk.",
+    addRow: "Add a row", delRow: "Delete row", rows: "rows", page: "Page", prev: "‹", next: "›", checks: "Quick checks",
+    submit: "Send for checking", submitP: "When the form is complete and checked.", sendBack: "Send back to the agent", build: "Approve and build",
+    buildP: "Builds the school file and e-mails it to the school, with the password and recovery key in a separate e-mail. Nobody on the desk sees them.",
+    assign: "Assign to", nobody: "— nobody —", link: "School's link and message", copy: "Copy", copied: "Copied",
+    cancel: "Cancel the job", delnow: "Delete the school's files now", sure: "Click again to confirm",
+    name: "Full name", phone: "Phone", role: "Role", create: "Create", jobLink: "Send this link to the school:",
+    addPerson: "Add a person", invite: "Invite by e-mail", idc: "ID checked", agr: "Agreement signed (date)", trn: "Training done", tst: "Test school passed",
+    pay: "Pay per job", notes: "Notes", save: "Save", saved: "Saved", jobsDone: "Jobs done",
+    msgSubject: "NDWUNG1 Setup Service — send us your school's details", by: "by", record: "My record",
+    probation: "On probation: a reviewer checks every job before it is sent.",
+    warnDate: "{n} dates not in DD/MM/YYYY", warnSex: "{n} students without sex M/F", warnName: "{n} students without a surname", warnClass: "{n} students without a class",
+    warnPhone: "{n} parent phones without the country code (+…)", perClass: "Students per class", fileTooBig: "This file is big; it may take a moment.",
+    viewOnly: "You can only look at this file.", downloadNote: "Opening is recorded.",
+  },
+  fr: {
+    title: "Bureau d'installation", out: "Se déconnecter", signin: "Connexion au bureau d'installation", email: "E-mail", password: "Mot de passe", go: "Se connecter",
+    forgot: "Mot de passe oublié ?", sentReset: "Si cet e-mail est sur le bureau, un lien pour choisir un nouveau mot de passe arrive.",
+    newpw: "Choisissez votre mot de passe", newpw2: "Retapez-le", savepw: "Enregistrer mon mot de passe", pwRule: "Au moins 10 caractères. Ne l'utilisez nulle part ailleurs.", pwDiff: "Les deux mots de passe sont différents.",
+    mfaSet: "Activez la connexion en 2 étapes", mfaSetP: "Chaque membre du bureau doit utiliser une application d'authentification. 1) Installez <b>Google Authenticator</b> ou <b>Microsoft Authenticator</b> sur votre téléphone. 2) Scannez ce code (ou tapez la clé). 3) Tapez le code à 6 chiffres affiché.",
+    mfaKey: "Clé", code: "Code à 6 chiffres", verify: "Confirmer", mfaAsk: "Connexion en 2 étapes", mfaAskP: "Ouvrez votre application d'authentification et tapez le code à 6 chiffres de NDWUNG1.", badCode: "Ce code n'est pas bon. Essayez le code le plus récent.",
+    noaccess: "Votre compte n'est pas actif sur le bureau. Contactez Light Group.",
+    jobs: "Dossiers", people: "Personnes", activity: "Activité", newjob: "Nouveau dossier", myjobs: "Mes dossiers", noJobs: "Aucun dossier ici.",
+    school: "Établissement", country: "Pays", status: "État", agent: "Agent", lang: "Langue", created: "Créé", paid: "Payé", open: "Ouvrir",
+    all: "Tous", back: "← Retour", contact: "Contact", fee: "Frais", feePaid: "Frais payés", note: "Note", deskNote: "Note du bureau",
+    schoolNote: "Note de l'établissement", checklist: "Liste cochée par l'établissement", files: "Fichiers de l'établissement", form: "Formulaire vérifié", results: "Résultat",
+    view: "Ouvrir", log: "Ce qui s'est passé (enregistré)", none: "Rien pour l'instant.",
+    editor: "Éditeur du formulaire", editorP: "Ouvrez le formulaire Excel de l'établissement (ou un formulaire vierge), saisissez ce qui manque à partir des autres fichiers, corrigez les erreurs, puis enregistrez. Seul ce qui est dans ce formulaire entre dans l'établissement.",
+    openForm: "Ouvrir ce formulaire dans l'éditeur", blank: "Commencer un formulaire vierge", saveForm: "Enregistrer le formulaire vérifié", savedForm: "Enregistré. Le formulaire est sur le bureau.",
+    addRow: "Ajouter une ligne", delRow: "Supprimer la ligne", rows: "lignes", page: "Page", prev: "‹", next: "›", checks: "Vérifications rapides",
+    submit: "Envoyer pour vérification", submitP: "Quand le formulaire est complet et vérifié.", sendBack: "Renvoyer à l'agent", build: "Approuver et construire",
+    buildP: "Construit le fichier de l'établissement et l'envoie par e-mail, avec le mot de passe et la clé de récupération dans un e-mail séparé. Personne au bureau ne les voit.",
+    assign: "Confier à", nobody: "— personne —", link: "Lien et message pour l'établissement", copy: "Copier", copied: "Copié",
+    cancel: "Annuler le dossier", delnow: "Supprimer maintenant les fichiers", sure: "Cliquez encore pour confirmer",
+    name: "Nom complet", phone: "Téléphone", role: "Rôle", create: "Créer", jobLink: "Envoyez ce lien à l'établissement :",
+    addPerson: "Ajouter une personne", invite: "Inviter par e-mail", idc: "Pièce d'identité vérifiée", agr: "Accord signé (date)", trn: "Formation faite", tst: "Établissement test réussi",
+    pay: "Paiement par dossier", notes: "Notes", save: "Enregistrer", saved: "Enregistré", jobsDone: "Dossiers faits",
+    msgSubject: "Service d'installation NDWUNG1 — envoyez-nous les informations de votre établissement", by: "par", record: "Mon dossier",
+    probation: "En période d'essai : un vérificateur contrôle chaque dossier avant l'envoi.",
+    warnDate: "{n} dates pas au format JJ/MM/AAAA", warnSex: "{n} élèves sans sexe M/F", warnName: "{n} élèves sans nom", warnClass: "{n} élèves sans classe",
+    warnPhone: "{n} téléphones de parents sans indicatif (+…)", perClass: "Élèves par classe", fileTooBig: "Ce fichier est grand ; cela peut prendre un moment.",
+    viewOnly: "Vous pouvez seulement regarder ce fichier.", downloadNote: "L'ouverture est enregistrée.",
+  },
+};
+const ROLES = { en: { admin: "Administrator", reviewer: "Reviewer", agent: "Agent" }, fr: { admin: "Administrateur", reviewer: "Vérificateur", agent: "Agent" } };
+const PSTAT = { en: { probation: "Probation", active: "Active", suspended: "Suspended" }, fr: { probation: "Essai", active: "Actif", suspended: "Suspendu" } };
+let lang = pickLang(), me = null, staff = [], contacts = {}, view = { tab: "jobs", job: null, filter: "" }, sheet = null;
+const t = (k, v = {}) => (T[lang][k] ?? T.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+const app = $("#app");
+$("#lang").value = lang;
+$("#lang").onchange = (e) => { lang = e.target.value; saveLang(lang); route(); };
+$("#h-out").onclick = async () => { await sb.auth.signOut(); me = null; route(); };
+$("#m-close").onclick = () => $("#modal").classList.add("hide");
+const err = (e) => `<div class="err">${esc(e.message || e)}</div>`;
+let pwMode = /type=(invite|recovery)|welcome=1/.test(window.__h || "");
+sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") { pwMode = true; route(); } });
+
+function twice(btn, fn2) { // two clicks instead of a browser pop-up
+  btn.onclick = () => {
+    if (btn.dataset.armed) return fn2();
+    btn.dataset.armed = 1; const old = btn.textContent; btn.textContent = t("sure");
+    setTimeout(() => { delete btn.dataset.armed; btn.textContent = old; }, 4000);
+  };
+}
+
+// ------------------------------------------------------------------ sign-in, password, 2-step
+async function route() {
+  document.documentElement.lang = lang;
+  $("#h-title").textContent = t("title"); $("#h-out").textContent = t("out");
+  const { data: { session } } = await sb.auth.getSession();
+  $("#h-out").classList.toggle("hide", !session);
+  if (!session) { $("#h-user").textContent = ""; return signin(); }
+  if (pwMode) return setPassword();
+  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal.currentLevel !== "aal2") {
+    const { data: f } = await sb.auth.mfa.listFactors();
+    const ok = (f?.totp || []).filter((x) => x.status === "verified");
+    return ok.length ? mfaVerify(ok[0]) : mfaEnroll(f?.all || []);
+  }
+  if (!me) {
+    try { me = (await fn("desk", { action: "me" })).me; } catch (e) { app.innerHTML = `<div class="card narrow">${err(t("noaccess"))}</div>`; return; }
+  }
+  $("#h-user").textContent = `${me.full_name} · ${ROLES[lang][me.role]}`;
+  return main();
+}
+
+function signin() {
+  app.innerHTML = `<div class="card narrow"><h2>${t("signin")}</h2>
+    <label>${t("email")}</label><input id="em" type="email" autocomplete="username">
+    <label>${t("password")}</label><input id="pw" type="password" autocomplete="current-password">
+    <button class="b" id="go">${t("go")}</button> <a href="#" id="fg">${t("forgot")}</a><div id="msg"></div></div>`;
+  const go = async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: $("#em").value.trim(), password: $("#pw").value });
+    if (error) $("#msg").innerHTML = err(error); else route();
+  };
+  $("#go").onclick = go; $("#pw").onkeydown = (e) => e.key === "Enter" && go();
+  $("#fg").onclick = async (e) => {
+    e.preventDefault();
+    await sb.auth.resetPasswordForEmail($("#em").value.trim(), { redirectTo: location.origin + location.pathname });
+    $("#msg").innerHTML = `<div class="ok">${t("sentReset")}</div>`;
+  };
+}
+
+function setPassword() {
+  app.innerHTML = `<div class="card narrow"><h2>${t("newpw")}</h2><p class="muted">${t("pwRule")}</p>
+    <label>${t("newpw")}</label><input id="p1" type="password" autocomplete="new-password">
+    <label>${t("newpw2")}</label><input id="p2" type="password" autocomplete="new-password">
+    <button class="b" id="sv">${t("savepw")}</button><div id="msg"></div></div>`;
+  $("#sv").onclick = async () => {
+    if ($("#p1").value !== $("#p2").value) { $("#msg").innerHTML = err(t("pwDiff")); return; }
+    const { error } = await sb.auth.updateUser({ password: $("#p1").value });
+    if (error) { $("#msg").innerHTML = err(error); return; }
+    pwMode = false; history.replaceState(null, "", location.pathname); route();
+  };
+}
+
+async function mfaEnroll(all) {
+  for (const f of all.filter((x) => x.status !== "verified")) await sb.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: `NDWUNG1 desk ${new Date().toISOString().slice(0, 10)}`, issuer: "NDWUNG1 Setup Desk" });
+  if (error) { app.innerHTML = `<div class="card narrow">${err(error)}</div>`; return; }
+  app.innerHTML = `<div class="card narrow"><h2>${t("mfaSet")}</h2><p>${t("mfaSetP")}</p>
+    <img class="qr" src="${data.totp.qr_code}" alt="QR"><p class="muted">${t("mfaKey")}: <span class="mono">${esc(data.totp.secret)}</span></p>
+    <label>${t("code")}</label><input id="cd" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+    <button class="b" id="vf">${t("verify")}</button><div id="msg"></div></div>`;
+  const go = async () => {
+    const { error: e2 } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code: $("#cd").value.trim() });
+    if (e2) $("#msg").innerHTML = err(t("badCode")); else route();
+  };
+  $("#vf").onclick = go; $("#cd").onkeyup = (e) => $("#cd").value.length === 6 && e.key !== "Enter" ? go() : null;
+}
+
+function mfaVerify(factor) {
+  app.innerHTML = `<div class="card narrow"><h2>${t("mfaAsk")}</h2><p>${t("mfaAskP")}</p>
+    <input id="cd" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><button class="b" id="vf">${t("verify")}</button><div id="msg"></div></div>`;
+  const go = async () => {
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code: $("#cd").value.trim() });
+    if (error) $("#msg").innerHTML = err(t("badCode")); else route();
+  };
+  $("#vf").onclick = go; $("#cd").onkeyup = () => $("#cd").value.length === 6 && go();
+  $("#cd").focus();
+}
+
+// ------------------------------------------------------------------ main screens
+async function main() {
+  const boss = me.role !== "agent";
+  if (boss) {
+    staff = (await sb.from("staff").select("*").order("full_name")).data || [];
+    try { contacts = Object.fromEntries((await fn("desk", { action: "contacts" })).contacts.map((c) => [c.id, c])); } catch { contacts = {}; }
+  } else staff = [me];
+  if (view.job) return jobPage(view.job);
+  const tabs = boss ? ["jobs", "activity", ...(me.role === "admin" ? ["people"] : [])] : ["jobs"];
+  app.innerHTML = `<div class="tabs">${tabs.map((k) => `<button data-t="${k}" class="${view.tab === k ? "on" : ""}">${t(k === "jobs" && !boss ? "myjobs" : k)}</button>`).join("")}
+    ${me.role === "admin" ? `<button data-t="newjob" class="${view.tab === "newjob" ? "on" : ""}">+ ${t("newjob")}</button>` : ""}</div><div id="pane"></div>`;
+  $$(".tabs button").forEach((b) => b.onclick = () => { view.tab = b.dataset.t; main(); });
+  ({ jobs: jobsPane, activity: activityPane, people: peoplePane, newjob: newJobPane })[view.tab]?.();
+}
+const nameOf = (id) => staff.find((s) => s.id === id)?.full_name || "";
+
+async function jobsPane() {
+  const { data: jobs, error } = await sb.from("jobs").select("id,ref,school_name,country,language,status,agent_id,fee_paid,created_at").order("created_at", { ascending: false });
+  if (error) { $("#pane").innerHTML = err(error); return; }
+  const boss = me.role !== "agent";
+  const shown = jobs.filter((j) => !view.filter || j.status === view.filter);
+  const counts = {}; jobs.forEach((j) => { counts[j.status] = (counts[j.status] || 0) + 1; });
+  const done = jobs.filter((j) => ["sent", "confirmed", "deleted"].includes(j.status)).length;
+  $("#pane").innerHTML = `${!boss ? `<div class="card"><h2>${t("record")}</h2><p><span class="badge s-${me.status}">${PSTAT[lang][me.status]}</span>
+      · ${t("jobsDone")}: <b>${done}</b></p>${me.status === "probation" ? `<p class="muted">${t("probation")}</p>` : ""}</div>` : ""}
+    <div class="card">${boss ? `<div class="tabs"><button data-f="" class="${!view.filter ? "on" : ""}">${t("all")} (${jobs.length})</button>
+      ${Object.keys(STATUS.en).filter((s) => counts[s]).map((s) => `<button data-f="${s}" class="${view.filter === s ? "on" : ""}">${STATUS[lang][s]} (${counts[s]})</button>`).join("")}</div>` : ""}
+    ${shown.length ? `<table class="t"><tr><th>${t("school")}</th><th>${t("country")}</th><th>${t("status")}</th>${boss ? `<th>${t("agent")}</th><th>${t("paid")}</th>` : ""}<th>${t("created")}</th></tr>
+      ${shown.map((j) => `<tr class="click" data-id="${j.id}"><td><b>${esc(j.school_name)}</b><br><span class="muted">${esc(j.ref)} · ${j.language.toUpperCase()}</span></td>
+        <td>${esc(j.country || "")}</td><td>${badge(j.status, lang)}</td>${boss ? `<td>${esc(nameOf(j.agent_id))}</td><td>${j.fee_paid ? "✔" : "—"}</td>` : ""}
+        <td class="muted">${when(j.created_at, lang)}</td></tr>`).join("")}</table>` : `<p class="muted">${t("noJobs")}</p>`}</div>`;
+  $$("[data-f]").forEach((b) => b.onclick = () => { view.filter = b.dataset.f; jobsPane(); });
+  $$("tr.click").forEach((r) => r.onclick = () => { view.job = r.dataset.id; main(); });
+}
+
+async function activityPane() {
+  const { data } = await sb.from("events").select("*").order("at", { ascending: false }).limit(300);
+  const { data: jobs } = await sb.from("jobs").select("id,ref,school_name");
+  const jn = Object.fromEntries((jobs || []).map((j) => [j.id, `${j.school_name} (${j.ref})`]));
+  $("#pane").innerHTML = `<div class="card"><h2>${t("activity")}</h2><div class="log">${(data || []).map((e) =>
+    `<div><span class="muted">${when(e.at, lang)}</span> · <b>${esc(e.who)}</b> ${esc(e.action)}${e.detail ? ` — ${esc(e.detail)}` : ""}${e.job_id ? ` · <i>${esc(jn[e.job_id] || "")}</i>` : ""}</div>`).join("") || t("none")}</div></div>`;
+}
+
+function newJobPane() {
+  $("#pane").innerHTML = `<div class="card"><h2>${t("newjob")}</h2><div class="grid2">
+    <div><label>${t("school")}</label><input id="nj_school"></div><div><label>${t("country")}</label><input id="nj_country"></div>
+    <div><label>${t("contact")} — ${t("name")}</label><input id="nj_cname"></div><div><label>${t("contact")} — ${t("email")}</label><input id="nj_cemail" type="email"></div>
+    <div><label>${t("contact")} — ${t("phone")}</label><input id="nj_cphone"></div>
+    <div><label>${t("lang")}</label><select id="nj_lang"><option value="en">English</option><option value="fr">Français</option></select></div>
+    <div><label>${t("fee")}</label><div class="row"><input id="nj_fee" type="number" style="width:60%"><input id="nj_cur" value="USD" style="width:35%"></div></div>
+    <div><label><input type="checkbox" id="nj_paid"> ${t("feePaid")}</label></div></div>
+    <button class="b" id="nj_go">${t("create")}</button><div id="msg"></div></div>`;
+  $("#nj_go").onclick = async () => {
+    $("#nj_go").disabled = true;
+    try {
+      const r = await fn("desk", { action: "create_job", school_name: $("#nj_school").value.trim(), country: $("#nj_country").value.trim(),
+        contact_name: $("#nj_cname").value.trim(), contact_email: $("#nj_cemail").value.trim(), contact_phone: $("#nj_cphone").value.trim(),
+        language: $("#nj_lang").value, fee_amount: $("#nj_fee").value || null, fee_currency: $("#nj_cur").value.trim(), fee_paid: $("#nj_paid").checked });
+      view.job = r.job.id; main();
+    } catch (e) { $("#msg").innerHTML = err(e); $("#nj_go").disabled = false; }
+  };
+}
+
+async function peoplePane() {
+  const { data: jobs } = await sb.from("jobs").select("agent_id,status");
+  const done = {}; (jobs || []).forEach((j) => { if (["sent", "confirmed", "deleted"].includes(j.status)) done[j.agent_id] = (done[j.agent_id] || 0) + 1; });
+  $("#pane").innerHTML = `<div class="card"><h2>${t("addPerson")}</h2><div class="grid2">
+      <div><label>${t("name")}</label><input id="ap_name"></div><div><label>${t("email")}</label><input id="ap_email" type="email"></div>
+      <div><label>${t("phone")}</label><input id="ap_phone"></div><div><label>${t("country")}</label><input id="ap_country"></div>
+      <div><label>${t("role")}</label><select id="ap_role"><option value="agent">${ROLES[lang].agent}</option><option value="reviewer">${ROLES[lang].reviewer}</option></select></div></div>
+      <button class="b" id="ap_go">${t("invite")}</button><div id="msg"></div></div>
+    <div class="card"><h2>${t("people")}</h2><table class="t"><tr><th>${t("name")}</th><th>${t("status")}</th><th>${t("idc")} / ${t("agr")} / ${t("trn")} / ${t("tst")}</th><th>${t("pay")} · ${t("notes")}</th><th></th></tr>
+      ${staff.map((s) => `<tr data-id="${s.id}"><td><b>${esc(s.full_name)}</b><br><span class="muted">${esc(s.email)} · ${esc(s.phone || "")} · ${esc(s.country || "")}<br>${ROLES[lang][s.role]} · ${t("jobsDone")}: ${done[s.id] || 0}</span></td>
+        <td>${s.role === "admin" ? `<span class="badge s-active">${PSTAT[lang].active}</span>` : `<select class="p_status">${["probation", "active", "suspended"].map((k) => `<option value="${k}" ${s.status === k ? "selected" : ""}>${PSTAT[lang][k]}</option>`).join("")}</select>`}</td>
+        <td>${s.role === "admin" ? "" : `<label><input type="checkbox" class="p_idc" ${s.id_checked ? "checked" : ""}> ${t("idc")}</label>
+          <input type="date" class="p_agr" value="${s.agreement_signed || ""}"><label><input type="checkbox" class="p_trn" ${s.training_done ? "checked" : ""}> ${t("trn")}</label>
+          <label><input type="checkbox" class="p_tst" ${s.test_passed ? "checked" : ""}> ${t("tst")}</label>`}</td>
+        <td>${s.role === "admin" ? "" : `<input class="p_pay" type="number" value="${s.pay_per_job ?? ""}" placeholder="${t("pay")}"><textarea class="p_notes" placeholder="${t("notes")}">${esc(s.notes || "")}</textarea>`}</td>
+        <td>${s.role === "admin" ? "" : `<button class="b alt p_save">${t("save")}</button>`}</td></tr>`).join("")}</table></div>`;
+  $("#ap_go").onclick = async () => {
+    $("#ap_go").disabled = true;
+    try {
+      await fn("desk", { action: "add_staff", full_name: $("#ap_name").value.trim(), email: $("#ap_email").value.trim(), phone: $("#ap_phone").value.trim(),
+        country: $("#ap_country").value.trim(), role: $("#ap_role").value });
+      main();
+    } catch (e) { $("#msg").innerHTML = err(e); $("#ap_go").disabled = false; }
+  };
+  $$(".p_save").forEach((b) => b.onclick = async () => {
+    const tr = b.closest("tr");
+    try {
+      await fn("desk", { action: "set_staff", id: tr.dataset.id, status: $(".p_status", tr).value, id_checked: $(".p_idc", tr).checked,
+        agreement_signed: $(".p_agr", tr).value || null, training_done: $(".p_trn", tr).checked, test_passed: $(".p_tst", tr).checked,
+        pay_per_job: $(".p_pay", tr).value || null, notes: $(".p_notes", tr).value });
+      b.textContent = t("saved"); setTimeout(() => { b.textContent = t("save"); }, 2000);
+    } catch (e) { alert(e.message); }
+  });
+}
+
+// ------------------------------------------------------------------ one job
+async function jobPage(id) {
+  const [{ data: job, error }, { data: files }, { data: events }] = await Promise.all([
+    sb.from("jobs").select("*").eq("id", id).single(),
+    sb.from("job_files").select("*").eq("job_id", id).order("created_at"),
+    sb.from("events").select("*").eq("job_id", id).order("at", { ascending: false }).limit(200)]);
+  if (error) { app.innerHTML = `<button class="b alt" id="bk">${t("back")}</button>${err(error)}`; $("#bk").onclick = back; return; }
+  const boss = me.role !== "agent", admin = me.role === "admin";
+  const c = contacts[id] || {};
+  const canWork = ["received", "working", "review"].includes(job.status) && (boss || job.agent_id === me.id);
+  const school = (files || []).filter((f) => f.kind === "school"), finals = (files || []).filter((f) => f.kind === "final"),
+    results = (files || []).filter((f) => f.kind === "result" && f.name.endsWith("report.txt"));
+  const fileTable = (list) => list.length ? `<table class="t">${list.map((f) => `<tr><td>${esc(f.name)}</td><td class="muted">${esc(f.path.split("/")[2] || "")}</td>
+      <td class="muted">${size(f.size)}</td><td class="muted">${when(f.created_at, lang)}</td><td><button class="b alt vw" data-id="${f.id}">${t("view")}</button>
+      ${/\.xlsx$/i.test(f.name) && canWork ? `<button class="b alt ed" data-id="${f.id}">${t("openForm")}</button>` : ""}</td></tr>`).join("")}</table>` : `<p class="muted">${t("none")}</p>`;
+  const ck = job.checklist || {};
+  const checklist = Object.keys(ck).length ? `<table class="t check">${CHECKLIST[lang].map(([h, items]) => `<tr><th>${esc(h)}</th><th></th></tr>` + items.map(([k, l]) =>
+    `<tr><td>${esc(l)}</td><td>${ck[k] ? `<span class="badge ${ck[k] === "sent" ? "s-sent" : ck[k] === "fill" ? "s-working" : "s-cancelled"}">${TICKS[lang][ck[k]]}</span>` : "—"}</td></tr>`).join("")).join("")}</table>` : `<p class="muted">${t("none")}</p>`;
+  app.innerHTML = `<button class="b alt" id="bk">${t("back")}</button>
+  <div class="card"><h2>${esc(job.school_name)}</h2><p>${badge(job.status, lang)} <span class="muted">${esc(job.ref)} · ${esc(job.country || "")} · ${job.language.toUpperCase()}
+    ${job.agent_id ? ` · ${t("agent")}: ${esc(nameOf(job.agent_id) || "")}` : ""}</span></p>
+    ${boss ? `<p class="muted">${t("contact")}: ${esc(c.contact_name || "")} · ${esc(c.contact_email || "")} · ${esc(c.contact_phone || "")} · ${t("fee")}: ${esc(c.fee_amount ?? "")} ${esc(c.fee_currency || "")} ${job.fee_paid ? "✔ " + t("paid") : ""}</p>` : ""}
+    ${job.desk_note ? `<div class="info"><b>${t("deskNote")}:</b> ${esc(job.desk_note)}</div>` : ""}
+    ${job.school_note ? `<div class="info"><b>${t("schoolNote")}:</b> ${esc(job.school_note)}</div>` : ""}
+    <div id="actions"></div></div>
+  <div class="card"><h2>${t("files")}</h2>${fileTable(school)}<h3>${t("form")}</h3>${fileTable(finals)}${results.length ? `<h3>${t("results")}</h3>${fileTable(results)}` : ""}
+    ${job.report ? `<pre class="mono" style="white-space:pre-wrap">${esc(job.report)}</pre>` : ""}</div>
+  ${canWork ? `<div class="card" id="ed"><h2>${t("editor")}</h2><p class="muted">${t("editorP")}</p>
+    <button class="b alt" id="blank">${t("blank")}</button><div id="sheet"></div></div>` : ""}
+  <div class="card"><h2>${t("checklist")}</h2>${checklist}</div>
+  <div class="card"><h2>${t("log")}</h2><div class="log">${(events || []).map((e) => `<div><span class="muted">${when(e.at, lang)}</span> · <b>${esc(e.who)}</b> ${esc(e.action)}${e.detail ? ` — ${esc(e.detail)}` : ""}</div>`).join("") || t("none")}</div></div>`;
+  $("#bk").onclick = back;
+  $$(".vw").forEach((b) => b.onclick = () => openFile(b.dataset.id));
+  $$(".ed").forEach((b) => b.onclick = () => editFile(job, b.dataset.id));
+  if ($("#blank")) $("#blank").onclick = () => editBlank(job);
+  actions(job, finals.length > 0);
+}
+function back() { view.job = null; sheet = null; main(); }
+
+function actions(job, hasForm) {
+  const A = $("#actions"), boss = me.role !== "agent", admin = me.role === "admin";
+  let h = "";
+  if (!boss && ["working", "received"].includes(job.status)) h += `<label>${t("note")}</label><textarea id="a_note"></textarea><button class="b" id="a_submit" ${hasForm ? "" : "disabled"}>${t("submit")}</button> <span class="muted">${t("submitP")}</span>`;
+  if (boss && ["review", "failed", "working"].includes(job.status)) {
+    h += `<label>${t("note")}</label><textarea id="a_note"></textarea>`;
+    if (job.status === "review" || job.status === "failed") h += `<button class="b alt" id="a_back">${t("sendBack")}</button>`;
+    h += `<button class="b gold" id="a_build" ${hasForm ? "" : "disabled"}>${t("build")}</button><p class="muted">${t("buildP")}</p>`;
+  }
+  if (admin && !["deleted"].includes(job.status)) {
+    const agents = staff.filter((s) => s.role !== "admin" && s.status !== "suspended");
+    h += `<h3>${t("assign")}</h3><div class="row"><select id="a_agent" style="max-width:320px"><option value="">${t("nobody")}</option>${agents.map((s) =>
+      `<option value="${s.id}" ${job.agent_id === s.id ? "selected" : ""}>${esc(s.full_name)} (${PSTAT[lang][s.status]})</option>`).join("")}</select><button class="b alt" id="a_assign">${t("save")}</button>
+      <label style="margin:0"><input type="checkbox" id="a_paid" ${job.fee_paid ? "checked" : ""}> ${t("feePaid")}</label></div>
+      <div class="row"><button class="b alt" id="a_link">${t("link")}</button>${["cancelled", "confirmed", "sent"].includes(job.status) ? "" : `<button class="b alt" id="a_cancel">${t("cancel")}</button>`}
+      <button class="b red" id="a_del">${t("delnow")}</button></div><div id="a_linkbox"></div>`;
+  }
+  A.innerHTML = h + `<div id="a_msg"></div>`;
+  const run = async (body) => {
+    try { await fn("desk", { job_id: job.id, note: $("#a_note")?.value, ...body }); jobPage(job.id); }
+    catch (e) { $("#a_msg").innerHTML = err(e); }
+  };
+  if ($("#a_submit")) $("#a_submit").onclick = () => run({ action: "submit" });
+  if ($("#a_back")) $("#a_back").onclick = () => run({ action: "send_back" });
+  if ($("#a_build")) twice($("#a_build"), () => run({ action: "build" }));
+  if ($("#a_assign")) $("#a_assign").onclick = () => run({ action: "assign", agent_id: $("#a_agent").value || null });
+  if ($("#a_paid")) $("#a_paid").onchange = () => run({ action: "edit_job", fee_paid: $("#a_paid").checked });
+  if ($("#a_cancel")) twice($("#a_cancel"), () => run({ action: "cancel" }));
+  if ($("#a_del")) twice($("#a_del"), () => run({ action: "delete_now" }));
+  if ($("#a_link")) $("#a_link").onclick = async () => {
+    const r = await fn("desk", { action: "link", job_id: job.id });
+    const fr = job.language === "fr", c = contacts[job.id] || {};
+    const msg = fr ? `Bonjour ${c.contact_name || ""},\n\nMerci d'avoir choisi le Service d'installation NDWUNG1 pour ${job.school_name}.\n\nVoici le lien privé de votre établissement pour nous envoyer vos informations (formulaire, listes, photos, logo, cachet, signature) :\n${r.link}\n\nSur cette page, vous trouverez le formulaire Excel et la liste à cocher. Pour chaque élément, cochez « Envoyé », « Non disponible » ou « À remplir ». Quand tout est envoyé, appuyez sur « Nous avons tout envoyé ».\n\nVos fichiers sont privés et seront supprimés dans les 14 jours après votre confirmation que NDWUNG1 fonctionne.\n\nCordialement,\nLight Group — NDWUNG1\nhello@ndwung1.com`
+      : `Hello ${c.contact_name || ""},\n\nThank you for choosing the NDWUNG1 Setup Service for ${job.school_name}.\n\nHere is your school's private link to send us your details (form, lists, photos, logo, stamp, signature):\n${r.link}\n\nOn that page you will find the Excel form and the checklist. For each item, tick "Sent", "Not available" or "Please fill". When everything is sent, press "We have sent everything".\n\nYour files are private and will be deleted within 14 days after you confirm NDWUNG1 works.\n\nKind regards,\nLight Group — NDWUNG1\nhello@ndwung1.com`;
+    $("#a_linkbox").innerHTML = `<p>${t("jobLink")}</p><p class="mono">${esc(r.link)}</p>
+      <label>${esc(fr ? T.fr.msgSubject : T.en.msgSubject)}</label><textarea id="a_msgtext" style="min-height:220px">${esc(msg)}</textarea><button class="b alt" id="a_copy">${t("copy")}</button>`;
+    $("#a_copy").onclick = async () => { await navigator.clipboard.writeText($("#a_msgtext").value); $("#a_copy").textContent = t("copied"); };
+  };
+}
+
+// ------------------------------------------------------------------ viewing files
+async function openFile(fileId) {
+  try {
+    const r = await fn("desk", { action: "view", file_id: fileId });
+    const low = r.name.toLowerCase(); let body;
+    if (/\.(png|jpe?g|webp|gif)$/.test(low)) body = `<img src="${r.url}" alt="">`;
+    else if (low.endsWith(".pdf")) body = `<iframe src="${r.url}"></iframe>`;
+    else if (low.endsWith(".txt")) body = `<pre class="mono" style="white-space:pre-wrap;max-width:80vw">${esc(await (await fetch(r.url)).text())}</pre>`;
+    else if (/\.(xlsx|xls|csv)$/.test(low)) {
+      const wb = XLSX.read(await (await fetch(r.url)).arrayBuffer(), { cellDates: true });
+      body = wb.SheetNames.map((n) => `<h3>${esc(n)}</h3><div class="sheet-wrap">${XLSX.utils.sheet_to_html(wb.Sheets[n], { editable: false })}</div>`).join("");
+    } else body = `<p>${t("viewOnly")}</p><a class="b" href="${r.url}" target="_blank" rel="noopener">${esc(r.name)}</a>`;
+    $("#m-title").textContent = r.name;
+    $("#m-body").innerHTML = body + `<p class="muted">${t("downloadNote")}</p>`;
+    $("#modal").classList.remove("hide");
+  } catch (e) { alert(e.message); }
+}
+
+// ------------------------------------------------------------------ form editor
+async function editFile(job, fileId) {
+  const r = await fn("desk", { action: "view", file_id: fileId });
+  loadSheet(job, XLSX.read(await (await fetch(r.url)).arrayBuffer(), { cellDates: true }));
+}
+async function editBlank(job) {
+  const f = job.language === "fr" ? "Formulaire NDWUNG1 Service d'installation.xlsx" : "NDWUNG1 Setup Service form.xlsx";
+  loadSheet(job, XLSX.read(await (await fetch("forms/" + encodeURIComponent(f))).arrayBuffer(), { cellDates: true }));
+}
+const isEx = (row) => row.some((v) => /^(example|exemple)\b/i.test(String(v)));
+function loadSheet(job, wb) {
+  const data = {};
+  wb.SheetNames.forEach((n) => { data[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", raw: false, dateNF: "dd/mm/yyyy" }); });
+  const editable = wb.SheetNames.filter((n) => !/^(read me|a lire|à lire)$/i.test(n.trim()));
+  sheet = { job, names: wb.SheetNames, data, editable, cur: editable[0], page: 0 };
+  drawSheet();
+  $("#ed").scrollIntoView({ behavior: "smooth" });
+}
+function headerIndex(aoa) {
+  for (let i = 0; i < Math.min(10, aoa.length); i++) if (aoa[i].filter((v) => String(v).trim()).length >= 2) return i;
+  return 0;
+}
+function drawSheet() {
+  const s = sheet, aoa = s.data[s.cur], h = headerIndex(aoa), cols = Math.max(...aoa.slice(h).map((r) => r.length), 2);
+  const body = aoa.slice(h + 1), per = 100, pages = Math.max(1, Math.ceil(body.length / per));
+  s.page = Math.min(s.page, pages - 1);
+  const start = s.page * per;
+  $("#sheet").innerHTML = `<div class="tabs">${s.editable.map((n) => `<button data-s="${esc(n)}" class="${n === s.cur ? "on" : ""}">${esc(n)} (${Math.max(0, s.data[n].length - headerIndex(s.data[n]) - 1)})</button>`).join("")}</div>
+    ${aoa.slice(0, h).map((r) => `<p class="muted">${esc(r.filter(Boolean).join(" "))}</p>`).join("")}
+    <div class="sheet-wrap"><table class="sheet"><tr><th class="n">#</th>${Array.from({ length: cols }, (_, c) => `<th>${esc(aoa[h][c] ?? "")}</th>`).join("")}<th></th></tr>
+    ${body.slice(start, start + per).map((r, i) => `<tr class="${isEx(r) ? "ex" : ""}"><td class="n">${start + i + 1}</td>${Array.from({ length: cols }, (_, c) =>
+      `<td><input data-r="${h + 1 + start + i}" data-c="${c}" value="${esc(r[c] ?? "")}"></td>`).join("")}<td><button class="b alt dr" data-r="${h + 1 + start + i}" title="${t("delRow")}">✕</button></td></tr>`).join("")}</table></div>
+    <div class="row"><button class="b alt" id="sh_add">${t("addRow")}</button>
+      ${pages > 1 ? `<button class="b alt" id="sh_prev">${t("prev")}</button><span>${t("page")} ${s.page + 1} / ${pages}</span><button class="b alt" id="sh_next">${t("next")}</button>` : ""}
+      <span class="sp" style="flex:1"></span><button class="b" id="sh_save">${t("saveForm")}</button></div><div id="sh_checks"></div><div id="sh_msg"></div>`;
+  $$("[data-s]").forEach((b) => b.onclick = () => { s.cur = b.dataset.s; s.page = 0; drawSheet(); });
+  $$("#sheet input[data-r]").forEach((inp) => inp.oninput = () => {
+    const r = +inp.dataset.r, c = +inp.dataset.c;
+    while (aoa.length <= r) aoa.push([]);
+    aoa[r][c] = inp.value;
+  });
+  $$(".dr").forEach((b) => b.onclick = () => { aoa.splice(+b.dataset.r, 1); drawSheet(); });
+  $("#sh_add").onclick = () => { aoa.push(Array(cols).fill("")); s.page = Math.ceil((aoa.length - h - 1) / per) - 1; drawSheet(); };
+  if ($("#sh_prev")) $("#sh_prev").onclick = () => { s.page = Math.max(0, s.page - 1); drawSheet(); };
+  if ($("#sh_next")) $("#sh_next").onclick = () => { s.page++; drawSheet(); };
+  $("#sh_save").onclick = saveSheet;
+  showChecks();
+}
+function studentsSheet() {
+  return sheet.names.find((n) => /^(all students|tous les élèves|tous les eleves|students)$/i.test(n.trim()));
+}
+function showChecks() {
+  const n = studentsSheet(); if (!n) return;
+  const aoa = sheet.data[n], h = headerIndex(aoa), rows = aoa.slice(h + 1).filter((r) => r.some((v) => String(v).trim()) && !isEx(r));
+  const per = {}; let noClass = 0, noName = 0, badSex = 0, badDate = 0, badPhone = 0;
+  rows.forEach((r) => {
+    const cls = String(r[0] || "").trim(); if (!cls) noClass++; else per[cls] = (per[cls] || 0) + 1;
+    if (!String(r[1] || "").trim()) noName++;
+    if (!/^[MFmf]/.test(String(r[3] || "").trim())) badSex++;
+    if (String(r[4] || "").trim() && !/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(r[4]).trim())) badDate++;
+    if (String(r[10] || "").trim() && !String(r[10]).trim().startsWith("+")) badPhone++;
+  });
+  const w = [[noClass, "warnClass"], [noName, "warnName"], [badSex, "warnSex"], [badDate, "warnDate"], [badPhone, "warnPhone"]].filter(([x]) => x).map(([x, k]) => t(k, { n: x }));
+  $("#sh_checks").innerHTML = `<h3>${t("checks")}</h3><p class="muted">${t("perClass")}: ${Object.entries(per).map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "—"}</p>
+    ${w.length ? `<div class="err">${w.map(esc).join("<br>")}</div>` : `<div class="ok">✔</div>`}`;
+}
+async function saveSheet() {
+  const s = sheet, btn = $("#sh_save"); btn.disabled = true;
+  try {
+    const wb = XLSX.utils.book_new();
+    s.names.forEach((n) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s.data[n]), n));
+    const blob = new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const up = await fn("desk", { action: "save_form", job_id: s.job.id });
+    const { error } = await sb.storage.from("jobs").uploadToSignedUrl(up.path, up.token, blob, { contentType: blob.type });
+    if (error) throw error;
+    const summary = s.editable.map((n) => `${n}: ${Math.max(0, s.data[n].filter((r, i) => i > headerIndex(s.data[n]) && r.some((v) => String(v).trim()) && !isEx(r)).length)}`).join(", ");
+    await fn("desk", { action: "form_saved", job_id: s.job.id, path: up.path, size: blob.size, summary });
+    $("#sh_msg").innerHTML = `<div class="ok">${t("savedForm")}</div>`;
+    setTimeout(() => jobPage(s.job.id).then(drawSheetInto), 1200);
+  } catch (e) { $("#sh_msg").innerHTML = err(e); }
+  btn.disabled = false;
+}
+function drawSheetInto() { if ($("#sheet") && sheet) drawSheet(); }
+
+route();
+</script>
+</body>
+</html>
