@@ -1,0 +1,10 @@
+NDWUNG1 — logiciel de gestion scolaire, gratuit pendant 3 ans
+
+1. Ouvrez "Commencer ici.html" et regardez d'abord la vidéo « 50. Linux : installer NDWUNG1 sur Linux ».
+2. Double-cliquez sur "NDWUNG1-Linux.deb" et choisissez Installer (Ubuntu, Linux Mint, Debian, Zorin, Pop!_OS).
+   Ou dans un terminal, dans ce dossier : sudo apt install ./NDWUNG1-Linux.deb
+   Toutes les autres vidéos s'appliquent aussi à Linux.
+3. Imprimez "Guide NDWUNG1.pdf" et gardez-le près de l'ordinateur.
+
+Vous pouvez donner ce pack, sans le modifier et gratuitement, à d'autres établissements.
+Aide : info@gerpglobal.com · WhatsApp +237 676 653 729 · ndwung1.com

@@ -1,0 +1,10 @@
+NDWUNG1 — school management software, free for 3 years
+
+1. Open "Start here.html" and watch the video "50. Linux: Install NDWUNG1 on Linux" first.
+2. Double-click "NDWUNG1-Linux.deb" and choose Install (Ubuntu, Linux Mint, Debian, Zorin, Pop!_OS).
+   Or in a terminal, in this folder: sudo apt install ./NDWUNG1-Linux.deb
+   All the other videos apply to Linux too.
+3. Print "NDWUNG1 Guide.pdf" and keep it beside the computer.
+
+You may give this pack, unchanged and free of charge, to other schools.
+Help: info@gerpglobal.com · WhatsApp +237 676 653 729 · ndwung1.com

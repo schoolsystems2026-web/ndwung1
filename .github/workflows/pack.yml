@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["pack/**", "pack-fr/**"]
+    paths: ["pack/**", "pack-fr/**", "pack-os/**"]
   release:
     types: [published]
 
@@ -35,5 +35,27 @@ jobs:
             zip -r -0 NDWUNG1-Pack-FR.zip NDWUNG1-Pack-FR
             gh release upload "$tag" NDWUNG1-Pack-FR.zip --clobber --repo "$GITHUB_REPOSITORY"
           fi
+          # Mac and Linux packs: the same videos minus the Windows install video, with this computer's own videos first,
+          # its own Start page / guide / READ ME (pack-os/<os>-<lang>/) and its own program.
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "NDWUNG1-Mac-*.dmg" --pattern "NDWUNG1-Linux-amd64.deb" --dir . --clobber
+          ospack () {  # os lang src_dir program_file name_in_pack zip_name
+            os=$1; lang=$2; src=$3; prog=$4; inpack=$5; zipname=$6
+            [ -f "$prog" ] && [ -d "pack-os/$os-$lang" ] || { echo "skip $zipname"; return; }
+            top="${zipname%.zip}"; rm -rf "$top"; mkdir -p "$top/Videos"
+            while IFS= read -r v; do [ -n "$v" ] && cp "$src/Videos/$v" "$top/Videos/"; done < "pack-os/$os-$lang/videos.txt"
+            find "$src" -maxdepth 1 -name "*.mp4" -exec cp {} "$top/" \;
+            find "pack-os/$os-$lang" -maxdepth 1 -type f ! -name videos.txt -exec cp {} "$top/" \;
+            cp "$prog" "$top/$inpack"
+            zip -r -0 -q "$zipname" "$top"
+            gh release upload "$tag" "$zipname" --clobber --repo "$GITHUB_REPOSITORY"
+            rm -rf "$top"; echo "attached $zipname"
+          }
+          for lang in en fr; do
+            if [ $lang = en ]; then src=NDWUNG1-Pack; sfx=""; else src=NDWUNG1-Pack-FR; sfx="-FR"; fi
+            [ -d "$src" ] || continue
+            ospack mac $lang $src NDWUNG1-Mac-AppleSilicon.dmg NDWUNG1-Mac.dmg "NDWUNG1-Pack-Mac-AppleSilicon$sfx.zip"
+            ospack mac $lang $src NDWUNG1-Mac-Intel.dmg NDWUNG1-Mac.dmg "NDWUNG1-Pack-Mac-Intel$sfx.zip"
+            ospack linux $lang $src NDWUNG1-Linux-amd64.deb NDWUNG1-Linux.deb "NDWUNG1-Pack-Linux$sfx.zip"
+          done
           ls -la *.zip
           echo "Packs attached to $tag"

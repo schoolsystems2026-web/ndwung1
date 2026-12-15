@@ -1,0 +1,11 @@
+NDWUNG1 — school management software, free for 3 years
+
+1. Open "Start here.html" and watch the video "47. Mac: Install NDWUNG1 on a Mac" first.
+2. Open "NDWUNG1-Mac.dmg" and drag NDWUNG1 into the Applications folder.
+   The first time, if the Mac says it cannot check the app: System Settings → Privacy & Security → Open Anyway.
+   macOS 11 (Big Sur) or newer is needed.
+   All the other videos apply to a Mac too.
+3. Print "NDWUNG1 Guide.pdf" and keep it beside the computer.
+
+You may give this pack, unchanged and free of charge, to other schools.
+Help: info@gerpglobal.com · WhatsApp +237 676 653 729 · ndwung1.com
