@@ -1,0 +1,37 @@
+name: Verify download packs
+
+# Downloads every published pack again, exactly as a school would, and checks that nothing from another
+# computer system is inside: Windows packs have no Mac/Linux videos or programs; Mac packs no Windows or Linux
+# videos/programs; Linux packs no Windows or Mac videos/programs. Prints each pack's full contents.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build the download pack"]
+    types: [completed]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          fail=0
+          for z in NDWUNG1-Pack NDWUNG1-Pack-FR NDWUNG1-Pack-Mac-AppleSilicon NDWUNG1-Pack-Mac-AppleSilicon-FR NDWUNG1-Pack-Mac-Intel NDWUNG1-Pack-Mac-Intel-FR NDWUNG1-Pack-Linux NDWUNG1-Pack-Linux-FR; do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$z.zip" --dir dl --clobber
+            unzip -Z1 "dl/$z.zip" | sed 's#^[^/]*/##' | grep -v '/$' | sort > "list-$z.txt"
+            case $z in
+              *Mac*)   bad='^Videos/(02|03|50|51) |\.(exe|deb)$'; must='^NDWUNG1-Mac\.dmg$|^Videos/47 ' ;;
+              *Linux*) bad='^Videos/(02|03|47|48|49) |\.(exe|dmg)$'; must='^NDWUNG1-Linux\.deb$|^Videos/50 ' ;;
+              *)       bad='^Videos/(47|48|49|50|51) |\.(dmg|deb)$'; must='^NDWUNG1-Setup\.exe$|^Videos/03 ' ;;
+            esac
+            n=$(grep -c '^Videos/' "list-$z.txt")
+            if grep -Eq "$bad" "list-$z.txt"; then echo "FAIL $z (mixed): $(grep -E "$bad" "list-$z.txt" | tr '\n' ';')"; fail=1;
+            elif [ "$(grep -Ec "$must" "list-$z.txt")" -lt 2 ]; then echo "FAIL $z: its own program or install video is missing"; fail=1;
+            else echo "OK $z: $n videos, program $(grep -E '\.(exe|dmg|deb)$' "list-$z.txt")"; fi
+            rm -f "dl/$z.zip"
+          done
+          for f in list-*.txt; do echo "===== ${f#list-}"; cat "$f"; done
+          exit $fail
