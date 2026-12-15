@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NDWUNG1 — open your ready-made school</title>
+<meta name="description" content="Light Group set up your school in NDWUNG1. How to open it: save the school file, install NDWUNG1, restore with your recovery key, sign in.">
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="desk.css">
+<style>
+video{width:100%;border-radius:10px;background:#000;display:block}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:10px 0 10px 52px;border-bottom:1px solid var(--line)}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:36px;height:36px;border-radius:50%;background:var(--g);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+ol.steps li b{color:var(--g)}
+.tip{background:#fff8e1;border:1px solid #f0c040;border-radius:8px;padding:10px 14px;margin:10px 0}
+</style>
+</head>
+<body>
+<header class="top"><span class="brand">NDWUNG1 <small id="t-sub">Setup Service</small></span><span class="sp"></span>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select></header>
+<main id="app"></main>
+<footer class="f">© Light Group · <a href="https://ndwung1.com">ndwung1.com</a> · hello@ndwung1.com</footer>
+<script>
+const T = {
+  en: {
+    sub: "Setup Service", h: "Your school is ready — open it in NDWUNG1",
+    p: "Light Group has set up your school. Watch the short video, then follow the steps. It works the same in every country and for every type of school.",
+    video: "video/ready-made-school-en.mp4", poster: "video/poster-en.jpg",
+    steps: [
+      "<b>Save your school file.</b> Click the link in the first e-mail and download the file ending in <code>.sbk</code> (the link works for 14 days), or copy it from the flash drive. Put it on the Desktop.",
+      "<b>Install NDWUNG1</b> on the school computer: <a href='../#download'>ndwung1.com</a> → the pack for Windows, Mac or Linux. The install videos in the pack show each click.",
+      "<b>Sign in to the demo school</b> NDWUNG1 opens with: username <code>admin</code>, with the password shown on the sign-in page.",
+      "<b>Setup → This computer → Restore a backup.</b> Choose your school file, paste the recovery key from the second e-mail exactly, type <code>REPLACE</code>, click <b>Restore</b>. Wait 1–2 minutes while NDWUNG1 restarts.",
+      "<b>Sign in to your school</b> with the administrator's username and temporary password from the second e-mail. The first time, read and accept the terms of use.",
+      "<b>Change your password</b> at once (key icon at the top → My password). Hand out the staff accounts list; everyone changes their password after signing in.",
+    ],
+    win: "<b>On Windows, a short cut:</b> when the installer asks how to set up this computer, choose <i>“Replacement computer: restore a backup file (.sbk) with our recovery key”</i>, choose your school file and paste the recovery key. Then go straight to step 5.",
+    what: "What happens when you press Restore",
+    whatList: ["A safety copy of what is on the computer is made first.", "The demo school is moved to a folder called <code>replaced</code> — nothing is deleted.", "Your school file is opened with your recovery key.", "NDWUNG1 restarts and opens your school in 1–2 minutes. Do not turn the computer off."],
+    check: "Check, then confirm",
+    checkP: "Your calendar, terms, classes, report cards and fees follow your country and type of school, from the details you sent. If something is not right, change it in Setup or reply to the e-mail. When everything works, click <b>“Yes, NDWUNG1 works”</b> in the first e-mail: Light Group then deletes its copy of your files within 14 days.",
+    key: "Keep the recovery key safe",
+    keyP: "Print the second e-mail and keep it in the school safe. The same key opens all your future backups. Set up backups in <b>Setup → Backups</b>. Light Group does not keep a copy of your password or key.",
+    help: "Help: reply to the e-mail you received, or write to hello@ndwung1.com.",
+  },
+  fr: {
+    sub: "Service d'installation", h: "Votre établissement est prêt — ouvrez-le dans NDWUNG1",
+    p: "Light Group a installé votre établissement. Regardez la courte vidéo, puis suivez les étapes. C'est pareil dans tous les pays et pour tous les types d'établissements.",
+    video: "video/ready-made-school-fr.mp4", poster: "video/poster-fr.jpg",
+    steps: [
+      "<b>Enregistrez le fichier de votre établissement.</b> Cliquez sur le lien du premier e-mail et téléchargez le fichier qui se termine par <code>.sbk</code> (le lien marche 14 jours), ou copiez-le depuis la clé USB. Mettez-le sur le Bureau.",
+      "<b>Installez NDWUNG1</b> sur l'ordinateur de l'établissement : <a href='../#download'>ndwung1.com</a> → le pack pour Windows, Mac ou Linux. Les vidéos d'installation du pack montrent chaque clic.",
+      "<b>Connectez-vous à l'établissement de démonstration</b> qui s'ouvre : nom d'utilisateur <code>admin</code>, avec le mot de passe affiché sur la page de connexion.",
+      "<b>Configuration → Cet ordinateur → Restaurer une sauvegarde.</b> Choisissez votre fichier, collez exactement la clé de récupération du second e-mail, tapez <code>REMPLACER</code>, cliquez sur <b>Restaurer</b>. Attendez 1 à 2 minutes pendant que NDWUNG1 redémarre.",
+      "<b>Connectez-vous à votre établissement</b> avec le nom d'utilisateur de l'administrateur et le mot de passe temporaire du second e-mail. La première fois, lisez et acceptez les conditions d'utilisation.",
+      "<b>Changez votre mot de passe</b> tout de suite (icône clé en haut → Mon mot de passe). Distribuez la liste des comptes du personnel ; chacun change son mot de passe après la connexion.",
+    ],
+    win: "<b>Sur Windows, un raccourci :</b> quand l'installateur demande comment préparer cet ordinateur, choisissez <i>« Ordinateur de remplacement : restaurer un fichier de sauvegarde (.sbk) avec notre clé de récupération »</i>, choisissez votre fichier et collez la clé. Passez ensuite directement à l'étape 5.",
+    what: "Ce qui se passe quand vous appuyez sur Restaurer",
+    whatList: ["Une copie de sécurité de ce qui est sur l'ordinateur est faite d'abord.", "L'établissement de démonstration est déplacé dans un dossier appelé <code>replaced</code> — rien n'est supprimé.", "Le fichier de votre établissement est ouvert avec votre clé de récupération.", "NDWUNG1 redémarre et ouvre votre établissement en 1 à 2 minutes. N'éteignez pas l'ordinateur."],
+    check: "Vérifiez, puis confirmez",
+    checkP: "Votre calendrier, vos trimestres, vos classes, vos bulletins et vos frais suivent votre pays et votre type d'établissement, d'après les informations envoyées. Si quelque chose ne va pas, changez-le dans Configuration ou répondez à l'e-mail. Quand tout marche, cliquez sur <b>« Oui, NDWUNG1 fonctionne »</b> dans le premier e-mail : Light Group supprime alors sa copie de vos fichiers dans les 14 jours.",
+    key: "Gardez la clé de récupération en lieu sûr",
+    keyP: "Imprimez le second e-mail et rangez-le dans le coffre de l'établissement. La même clé ouvre toutes vos futures sauvegardes. Préparez les sauvegardes dans <b>Configuration → Sauvegardes</b>. Light Group ne garde aucune copie de votre mot de passe ni de votre clé.",
+    help: "Aide : répondez à l'e-mail reçu, ou écrivez à hello@ndwung1.com.",
+  },
+};
+const q = new URLSearchParams(location.search).get("lang");
+let lang = q === "fr" || q === "en" ? q : ((navigator.language || "en").toLowerCase().startsWith("fr") ? "fr" : "en");
+const sel = document.getElementById("lang");
+sel.value = lang;
+sel.onchange = () => { lang = sel.value; draw(); };
+function draw() {
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.getElementById("t-sub").textContent = t.sub;
+  document.title = "NDWUNG1 — " + t.h;
+  document.getElementById("app").innerHTML = `
+  <div class="card"><h2>${t.h}</h2><p>${t.p}</p>
+    <video controls preload="metadata" poster="${t.poster}" src="${t.video}"></video></div>
+  <div class="card"><ol class="steps">${t.steps.map((s) => `<li>${s}</li>`).join("")}</ol><div class="tip">${t.win}</div></div>
+  <div class="card"><h2>${t.what}</h2><ol>${t.whatList.map((s) => `<li>${s}</li>`).join("")}</ol></div>
+  <div class="card"><h2>${t.check}</h2><p>${t.checkP}</p><h2>${t.key}</h2><p>${t.keyP}</p><p class="muted">${t.help}</p></div>`;
+}
+draw();
+</script>
+</body>
+</html>
