@@ -144,7 +144,7 @@ export function settlement(p, all) {
   const d = NO_CENTS.includes(String(p.currency).toUpperCase()) ? 0 : 2;
   const r = (x) => Math.round(x * 10 ** d) / 10 ** d;
   const share = r(Number(p.school_paid) * 0.2), T = Number(p.transport || 0);
-  const refund = r(T <= share ? T : Math.min(T / 2, share));
+  const refund = r(Math.min(T, share));
   const ag = all.staff.find((s) => s.id === p.agent_id);
   let bonus = 0, bonus_to = null;
   const earlier = all.payments.filter((x) => x.agent_id === p.agent_id && x.status === "settled" && x.job_id !== p.job_id).length;
