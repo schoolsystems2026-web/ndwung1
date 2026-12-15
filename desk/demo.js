@@ -1,11 +1,13 @@
 // Practice desk: the real desk screens with a pretend school and pretend people. Nothing is sent anywhere.
 // index.html?demo=agent | ?demo=admin | ?demo=reviewer   ·   send.html?demo=1#practice   ·   ok.html?demo=1#practice
-const KEY = "ndwung1-practice-v2";
+const KEY = "ndwung1-practice-v3";
 const role = (() => {
   const v = new URLSearchParams(location.search).get("demo");
   return ["admin", "reviewer", "agent"].includes(v) ? v : "agent";
 })();
 const ME = { admin: "d-admin", reviewer: "d-rev", agent: "d-agent" }[role];
+const FR = (() => { const q = new URLSearchParams(location.search).get("lang"); if (q) return q === "fr";
+  try { return localStorage.getItem("desk-lang") === "fr"; } catch { return false; } })();
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
 const blobs = {};
 
@@ -27,7 +29,8 @@ function fresh() {
           s_par: "sent", s_phone: "fill", s_town: "sent", s_mat: "na", s_photo: "sent", t_name: "sent", t_job: "sent", t_contact: "sent", t_subj: "sent",
           t_master: "sent", t_photo: "na", j_list: "sent", j_code: "sent", j_coef: "sent", j_teach: "sent", f_items: "sent", f_inst: "sent", f_board: "na",
           f_paid: "na", x_marks: "na", x_other: "fill" },
-        school_note: "Class JHS 1 B is not in the Excel form: please type it from the photo of the register. School year starts on 7 September.",
+        school_note: FR ? "La classe JHS 1 B n'est pas dans le formulaire Excel : saisissez-la à partir de la photo du registre. L'année commence le 7 septembre."
+          : "Class JHS 1 B is not in the Excel form: please type it from the photo of the register. School year starts on 7 September.",
         desk_note: "", report: null, counts: null, created_at: ago(2900), received_at: ago(1500) },
       { id: "d-job-2", ref: "NS-2612-LBDE", school_name: "Lycée Bilingue de Démo", country: "Cameroun", language: "fr", fee_paid: false, agent_id: null,
         status: "received", checklist: {}, school_note: "", created_at: ago(700), received_at: ago(90) },
@@ -168,7 +171,7 @@ export async function fn(name, a) {
     case "cancel": { const j = job(a.job_id); j.status = "cancelled"; log(j.id, "cancelled the job"); return { ok: true }; }
     case "delete_now": { const j = job(a.job_id); const n = D.job_files.filter((f) => f.job_id === j.id).length; D.job_files = D.job_files.filter((f) => f.job_id !== j.id);
       j.status = "deleted"; log(j.id, "deleted the school's files", `${n} files`); return { ok: true }; }
-    case "link": return { link: `${location.origin}${location.pathname.replace(/[^/]*$/, "")}send.html?demo=1#practice`, ok_link: "ok.html?demo=1#practice" };
+    case "link": return { link: "https://ndwung1.com/desk/send.html#3f9c2b7e51d04a8b9e6a1c55d2e0f4b7a9c3", ok_link: "ok.html?demo=1#practice" };
     case "create_job": {
       const id = `d-job-${++D.seq}`;
       D.jobs.unshift({ id, ref: `NS-2612-P${D.seq}`, school_name: a.school_name || "New school", country: a.country, language: a.language || "en",

@@ -16,7 +16,7 @@
   <button id="h-out" class="hide"></button></header>
 <main id="app"><div class="card narrow"><p class="muted">…</p></div></main>
 <div id="modal" class="modal hide"><div class="box"><div class="row"><b id="m-title"></b><span class="sp" style="flex:1"></span><button class="b alt" id="m-close">✕</button></div><div id="m-body"></div></div></div>
-<footer class="f">© Light Group · NDWUNG1 Setup Desk · every action on this desk is recorded</footer>
+<footer class="f" id="foot">© Light Group · NDWUNG1 Setup Desk · every action on this desk is recorded</footer>
 <script type="module">
 import { sb, fn, $, $$, esc, when, size, pickLang, saveLang, badge, STATUS, CHECKLIST, TICKS } from "./common.js";
 import { DEMO, practiceBanner } from "./common.js";
@@ -80,6 +80,16 @@ const T = {
     viewOnly: "Vous pouvez seulement regarder ce fichier.", downloadNote: "L'ouverture est enregistrée.",
   },
 };
+const ACT_FR = { "created the job": "a créé le dossier", "changed the job details": "a modifié le dossier", "opened the school's upload link": "a ouvert le lien de l'établissement",
+  "assigned the job": "a confié le dossier", "cancelled the job": "a annulé le dossier", "deleted the school's files": "a supprimé les fichiers de l'établissement",
+  "looked at a file": "a regardé un fichier", "saved the checked form": "a enregistré le formulaire vérifié", "sent the job for checking": "a envoyé le dossier pour vérification",
+  "sent the job back to the agent": "a renvoyé le dossier à l'agent", "approved and started the build": "a approuvé et lancé la construction",
+  "added a person to the desk": "a ajouté une personne au bureau", "changed a person's details": "a modifié une personne",
+  "school sent a file": "a envoyé un fichier", "school removed a file": "a retiré un fichier", "school said everything is sent": "a dit avoir tout envoyé",
+  "school confirmed NDWUNG1 works": "a confirmé que NDWUNG1 fonctionne", "built the school file and e-mailed it to the school": "a construit le fichier et l'a envoyé par e-mail",
+  "build failed": "construction échouée", "deleted the school's files (time up)": "a supprimé les fichiers (délai passé)" };
+const WHO_FR = { school: "établissement", "build robot": "robot de construction", system: "système" };
+const act = (e) => lang === "fr" ? `<b>${esc(WHO_FR[e.who] || e.who)}</b> ${esc(ACT_FR[e.action] || e.action)}` : `<b>${esc(e.who)}</b> ${esc(e.action)}`;
 const ROLES = { en: { admin: "Administrator", reviewer: "Reviewer", agent: "Agent" }, fr: { admin: "Administrateur", reviewer: "Vérificateur", agent: "Agent" } };
 const PSTAT = { en: { probation: "Probation", active: "Active", suspended: "Suspended" }, fr: { probation: "Essai", active: "Actif", suspended: "Suspendu" } };
 let lang = pickLang(), me = null, staff = [], contacts = {}, view = { tab: "jobs", job: null, filter: "" }, sheet = null;
@@ -105,6 +115,7 @@ function twice(btn, fn2) { // two clicks instead of a browser pop-up
 async function route() {
   document.documentElement.lang = lang;
   $("#h-title").textContent = t("title"); $("#h-out").textContent = t("out");
+  $("#foot").textContent = lang === "fr" ? "© Light Group · Bureau d'installation NDWUNG1 · chaque action sur ce bureau est enregistrée" : "© Light Group · NDWUNG1 Setup Desk · every action on this desk is recorded";
   const { data: { session } } = await sb.auth.getSession();
   $("#h-out").classList.toggle("hide", !session);
   if (!session) { $("#h-user").textContent = ""; return signin(); }
@@ -218,7 +229,7 @@ async function activityPane() {
   const { data: jobs } = await sb.from("jobs").select("id,ref,school_name");
   const jn = Object.fromEntries((jobs || []).map((j) => [j.id, `${j.school_name} (${j.ref})`]));
   $("#pane").innerHTML = `<div class="card"><h2>${t("activity")}</h2><div class="log">${(data || []).map((e) =>
-    `<div><span class="muted">${when(e.at, lang)}</span> · <b>${esc(e.who)}</b> ${esc(e.action)}${e.detail ? ` — ${esc(e.detail)}` : ""}${e.job_id ? ` · <i>${esc(jn[e.job_id] || "")}</i>` : ""}</div>`).join("") || t("none")}</div></div>`;
+    `<div><span class="muted">${when(e.at, lang)}</span> · ${act(e)}${e.detail ? ` — ${esc(e.detail)}` : ""}${e.job_id ? ` · <i>${esc(jn[e.job_id] || "")}</i>` : ""}</div>`).join("") || t("none")}</div></div>`;
 }
 
 function newJobPane() {
@@ -306,7 +317,7 @@ async function jobPage(id) {
   ${canWork ? `<div class="card" id="ed"><h2>${t("editor")}</h2><p class="muted">${t("editorP")}</p>
     <button class="b alt" id="blank">${t("blank")}</button><div id="sheet"></div></div>` : ""}
   <div class="card"><h2>${t("checklist")}</h2>${checklist}</div>
-  <div class="card"><h2>${t("log")}</h2><div class="log">${(events || []).map((e) => `<div><span class="muted">${when(e.at, lang)}</span> · <b>${esc(e.who)}</b> ${esc(e.action)}${e.detail ? ` — ${esc(e.detail)}` : ""}</div>`).join("") || t("none")}</div></div>`;
+  <div class="card"><h2>${t("log")}</h2><div class="log">${(events || []).map((e) => `<div><span class="muted">${when(e.at, lang)}</span> · ${act(e)}${e.detail ? ` — ${esc(e.detail)}` : ""}</div>`).join("") || t("none")}</div></div>`;
   $("#bk").onclick = back;
   $$(".vw").forEach((b) => b.onclick = () => openFile(b.dataset.id));
   $$(".ed").forEach((b) => b.onclick = () => editFile(job, b.dataset.id));
