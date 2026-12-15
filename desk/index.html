@@ -19,6 +19,7 @@
 <footer class="f">© Light Group · NDWUNG1 Setup Desk · every action on this desk is recorded</footer>
 <script type="module">
 import { sb, fn, $, $$, esc, when, size, pickLang, saveLang, badge, STATUS, CHECKLIST, TICKS } from "./common.js";
+import { DEMO, practiceBanner } from "./common.js";
 import * as XLSX from "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
 
 const T = {
@@ -163,7 +164,7 @@ async function mfaEnroll(all) {
     const { error: e2 } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code: $("#cd").value.trim() });
     if (e2) $("#msg").innerHTML = err(t("badCode")); else route();
   };
-  $("#vf").onclick = go; $("#cd").onkeyup = (e) => $("#cd").value.length === 6 && e.key !== "Enter" ? go() : null;
+  $("#vf").onclick = go; $("#cd").oninput = () => $("#cd").value.trim().length === 6 && go();
 }
 
 function mfaVerify(factor) {
@@ -173,7 +174,7 @@ function mfaVerify(factor) {
     const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code: $("#cd").value.trim() });
     if (error) $("#msg").innerHTML = err(t("badCode")); else route();
   };
-  $("#vf").onclick = go; $("#cd").onkeyup = () => $("#cd").value.length === 6 && go();
+  $("#vf").onclick = go; $("#cd").oninput = () => $("#cd").value.trim().length === 6 && go();
   $("#cd").focus();
 }
 
@@ -384,7 +385,11 @@ async function editBlank(job) {
 const isEx = (row) => row.some((v) => /^(example|exemple)\b/i.test(String(v)));
 function loadSheet(job, wb) {
   const data = {};
-  wb.SheetNames.forEach((n) => { data[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", raw: false, dateNF: "dd/mm/yyyy" }); });
+  wb.SheetNames.forEach((n) => {
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", raw: false, dateNF: "dd/mm/yyyy", blankrows: true });
+    while (aoa.length && !aoa[aoa.length - 1].some((v) => String(v).trim())) aoa.pop(); // drop the empty rows at the end
+    data[n] = aoa;
+  });
   const editable = wb.SheetNames.filter((n) => !/^(read me|a lire|à lire)$/i.test(n.trim()));
   sheet = { job, names: wb.SheetNames, data, editable, cur: editable[0], page: 0 };
   drawSheet();
@@ -399,7 +404,7 @@ function drawSheet() {
   const body = aoa.slice(h + 1), per = 100, pages = Math.max(1, Math.ceil(body.length / per));
   s.page = Math.min(s.page, pages - 1);
   const start = s.page * per;
-  $("#sheet").innerHTML = `<div class="tabs">${s.editable.map((n) => `<button data-s="${esc(n)}" class="${n === s.cur ? "on" : ""}">${esc(n)} (${Math.max(0, s.data[n].length - headerIndex(s.data[n]) - 1)})</button>`).join("")}</div>
+  $("#sheet").innerHTML = `<div class="tabs">${s.editable.map((n) => `<button data-s="${esc(n)}" class="${n === s.cur ? "on" : ""}">${esc(n)} (${s.data[n].slice(headerIndex(s.data[n]) + 1).filter((r) => r.some((v) => String(v).trim()) && !isEx(r)).length})</button>`).join("")}</div>
     ${aoa.slice(0, h).map((r) => `<p class="muted">${esc(r.filter(Boolean).join(" "))}</p>`).join("")}
     <div class="sheet-wrap"><table class="sheet"><tr><th class="n">#</th>${Array.from({ length: cols }, (_, c) => `<th>${esc(aoa[h][c] ?? "")}</th>`).join("")}<th></th></tr>
     ${body.slice(start, start + per).map((r, i) => `<tr class="${isEx(r) ? "ex" : ""}"><td class="n">${start + i + 1}</td>${Array.from({ length: cols }, (_, c) =>
@@ -456,6 +461,7 @@ async function saveSheet() {
 }
 function drawSheetInto() { if ($("#sheet") && sheet) drawSheet(); }
 
+if (DEMO) practiceBanner(lang);
 route();
 </script>
 </body>

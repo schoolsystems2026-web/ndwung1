@@ -15,6 +15,7 @@
 <footer class="f">© Light Group · <a href="https://ndwung1.com">ndwung1.com</a> · hello@ndwung1.com</footer>
 <script type="module">
 import { fn, $, esc, pickLang, saveLang } from "./common.js";
+import { DEMO, practiceBanner } from "./common.js";
 const T = {
   en: { h: "Does NDWUNG1 work for your school?", p: "You restored your school file, signed in and changed the password? Press the button. We will then delete our copy of everything you sent within 14 days.",
     note: "Anything to tell us? (optional)", yes: "Yes, NDWUNG1 works", thanks: "Thank you, {school}! Welcome to NDWUNG1.", bad: "This link is not valid, or your school file has not been sent yet. Write to hello@ndwung1.com.",
@@ -38,6 +39,7 @@ function draw() {
     } catch { $("#msg").innerHTML = `<div class="err">${t("bad")}</div>`; $("#yes").disabled = false; }
   };
 }
+if (DEMO) practiceBanner(lang);
 draw();
 </script>
 </body>

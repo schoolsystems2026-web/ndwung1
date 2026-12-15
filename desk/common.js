@@ -1,12 +1,17 @@
 // Shared bits for the NDWUNG1 Setup Desk pages. The publishable key below is meant to be public:
 // the database only lets people read what the rules allow, and every change goes through the desk functions.
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import * as practice from "./demo.js";
+
+export const DEMO = new URLSearchParams(location.search).has("demo");
 
 export const SUPA_URL = "https://ecktvnqotamiciepgpha.supabase.co";
 export const SUPA_KEY = "sb_publishable_5Q4fuPSPqOoiVE80UcVqiw_sqc4qBmx";
-export const sb = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
+export const sb = DEMO ? practice.sb : createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
+export const practiceBanner = practice.banner;
 
 export async function fn(name, body, withSession = true) {
+  if (DEMO) return practice.fn(name, body);
   const headers = { "Content-Type": "application/json", apikey: SUPA_KEY };
   if (withSession) {
     const { data } = await sb.auth.getSession();

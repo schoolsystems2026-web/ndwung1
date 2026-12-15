@@ -15,6 +15,7 @@
 <footer class="f">© Light Group · <a href="https://ndwung1.com">ndwung1.com</a> · hello@ndwung1.com</footer>
 <script type="module">
 import { sb, fn, $, $$, esc, size, pickLang, saveLang, shrinkPhoto, badge, CHECKLIST, TICKS } from "./common.js";
+import { DEMO, practiceBanner } from "./common.js";
 
 const T = {
   en: {
@@ -167,6 +168,7 @@ async function send(drop, files) {
   setTimeout(load, errors.length ? 6000 : 900);
 }
 
+if (DEMO) practiceBanner(lang);
 load();
 </script>
 </body>
