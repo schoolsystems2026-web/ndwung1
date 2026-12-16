@@ -187,7 +187,7 @@ function visitForm() {
     pane.innerHTML = `<div class="card"><h2>${t("addNew").replace("+ ", "")}</h2>
       <label>${t("name")}</label><input id="n" value="${esc(draft.name || "")}">
       <div class="grid2"><div><label>${t("town")}</label><input id="tw" value="${esc(prof.profile.town || "")}"></div>
-      <div><label>${t("country")}</label><select id="c">${countryOptions(lang, (me.country || "").length === 2 ? me.country : "")}</select></div></div>
+      <div><label>${t("country")}</label><select id="c"><option value=""></option>${countryOptions(lang, (me.country || "").length === 2 ? me.country.toUpperCase() : /camer/i.test(me.country || "") ? "CM" : "")}</select></div></div>
       <label>${t("kind")}</label>${chips("k", [["primary", t("primary")], ["secondary", t("secondary")], ["international", t("international")], ["chain", t("chain")], ["other", t("other")]], "")}
       <label>${t("own")}</label>${chips("o", [["private", t("private")], ["public", t("public")], ["faith", t("faith")], ["other", t("other")]], "")}
       <label class="tick"><input type="checkbox" id="ib"> ${t("ib")}</label>
