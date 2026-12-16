@@ -105,6 +105,7 @@ export const PRICES = [
   { usd: 45, en: "Up to 300 students", fr: "Jusqu'à 300 élèves" },
   { usd: 65, en: "301 to 1,000 students", fr: "De 301 à 1 000 élèves" },
   { usd: 75, en: "Over 1,000 students", fr: "Plus de 1 000 élèves" },
+  { usd: 500, en: "International school (IB or Cambridge)", fr: "Établissement international (IB ou Cambridge)" },
 ];
 // Where agents deposit Light Group's 20%. Leave empty until Light Group gives the account; the desk then says "ask Light Group".
 export const PAY_TO = {
@@ -121,3 +122,15 @@ export function money(x, cur) {
   const d = NO_CENTS.includes(String(cur).toUpperCase()) ? 0 : 2;
   return `${Number(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })} ${cur || ""}`.trim();
 }
+
+// ---------------- agent tracker (16 Dec 2026)
+export const COUNTRY_CODES = ("AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI CV KH CM CA CF TD CL CN CO KM CG CD CR CI HR CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT QA RO RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SR SE CH TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VN YE ZM ZW").split(" ");
+export function countryName(code, lang) {
+  try { return new Intl.DisplayNames([lang === "fr" ? "fr" : "en"], { type: "region" }).of(code) || code; } catch { return code; }
+}
+export function countryOptions(lang, selected = "") {
+  return COUNTRY_CODES.map((c) => [c, countryName(c, lang)]).sort((a, b) => a[1].localeCompare(b[1]))
+    .map(([c, n]) => `<option value="${c}" ${c === selected ? "selected" : ""}>${esc(n)}</option>`).join("");
+}
+export const isCameroon = (c) => /^(cm|cameroon|cameroun)$/i.test(String(c ?? "").trim());
+export const today = () => new Date().toISOString().slice(0, 10);

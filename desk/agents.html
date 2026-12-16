@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NDWUNG1 agent tracker — Light Group</title>
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="desk.css">
+<style>.stat{display:inline-block;min-width:110px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px;margin:3px;background:#fff}
+.stat b{display:block;font-size:1.5em;color:var(--g)}.pic{width:70px;height:84px;object-fit:cover;border-radius:8px;background:#e8efe9}
+.warn{color:var(--red);font-weight:600}</style>
+</head>
+<body>
+<header class="top"><span class="brand">NDWUNG1 <small>Agent tracker</small></span><span class="sp"></span><span id="h-user"></span>
+  <a href="index.html" style="color:#fff">Setup Desk</a> <a href="tracker.html" style="color:#fff">Agent app</a></header>
+<main id="app"><div class="card"><p class="muted">…</p></div></main>
+<footer class="f">© Light Group · NDWUNG1 · every action is recorded</footer>
+<script type="module">
+import { sb, fn, $, $$, esc, countryName, when } from "./common.js";
+let me = null, tab = "overview";
+const app = $("#app"), err = (e) => `<div class="err">${esc(e.message || e)}</div>`;
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  const { data: aal } = session ? await sb.auth.mfa.getAuthenticatorAssuranceLevel() : { data: null };
+  if (!session || aal?.currentLevel !== "aal2") { app.innerHTML = `<div class="card narrow"><p>Please sign in on the Setup Desk first.</p><a class="b" href="index.html?next=agents.html">Sign in</a></div>`; return; }
+  me = (await fn("desk", { action: "me" })).me;
+  if (!["admin", "reviewer"].includes(me.role)) { app.innerHTML = `<div class="card narrow">${err("For Light Group only.")}</div>`; return; }
+  $("#h-user").textContent = me.full_name; render();
+}
+function render() {
+  const tabs = [["overview", "Overview"], ["apps", "Applications"], ["reports", "Trainer reports"], ...(me.role === "admin" ? [["trainers", "Trainers"]] : [])];
+  app.innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"><p class="muted">…</p></div>`;
+  $$(".tabs button").forEach((b) => b.onclick = () => { tab = b.dataset.t; render(); });
+  ({ overview, apps, reports, trainers })[tab]().catch((e) => { $("#pane").innerHTML = err(e); });
+}
+async function overview() {
+  const o = await fn("desk", { action: "overview" });
+  const rows = Object.entries(o.countries).sort((a, b) => b[1].agents - a[1].agents);
+  $("#pane").innerHTML = `<div class="card"><h2>Worldwide</h2><span class="stat"><b>${o.totals.agents}</b>agents</span><span class="stat"><b>${o.trainers.length}</b>Trainers</span>
+    <span class="stat"><b>${o.totals.schools}</b>schools on the desk</span><span class="stat"><b>${o.totals.installed}</b>installed</span><span class="stat"><b>${o.applications_waiting}</b>applications waiting</span></div>
+    <div class="card"><h2>By country (last 30 days)</h2><table class="t"><tr><th>Country</th><th>Agents</th><th>Trainers</th><th>Visits</th><th>Agreed</th><th>Installed</th><th>Agreed → installed</th></tr>
+    ${rows.map(([c, x]) => `<tr><td>${esc(countryName(c, "en"))}</td><td>${x.agents}</td><td>${x.trainers}</td><td>${x.visits}</td><td>${x.agreed}</td><td>${x.installed}</td><td>${x.agreed ? Math.round(100 * x.installed / x.agreed) + "%" : "—"}</td></tr>`).join("")}</table></div>
+    <div class="card"><h2>Trainers this month</h2><table class="t"><tr><th>Trainer</th><th>Team</th><th>Missed reports</th><th>Installs</th><th>Cameroon installs (intl)</th><th>Cameroon bonus due*</th></tr>
+    ${o.trainers.map((t) => `<tr><td><b>${esc(t.name)}</b> <span class="muted">${esc(t.code || "")} · ${esc(t.country || "")}</span></td><td>${t.team}</td><td class="${t.missed >= 3 ? "warn" : ""}">${t.missed}</td>
+      <td>${t.installs_month}</td><td>${t.cm_installs_month} (${t.cm_intl_month})</td><td>$${t.cm_bonus_due}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">No Trainers yet.</td></tr>`}</table>
+    <p class="muted">* Paid only from Light Group's 20% after the 10% reserve and transport refunds, once a month.</p></div>
+    <div class="card"><h2>To check: school reports and spot checks</h2>${o.flagged.length ? o.flagged.map((p) => `<div class="card" data-id="${p.id}"><b>${esc(p.name)}</b> · ${esc(p.town || "")} ${esc(p.country)} · agent ${esc(p.agent || "?")} ${esc(p.code || "")}
+      ${p.confirm_problem ? `<p class="warn">School says: ${esc(p.confirm_problem)}</p>` : `<p>Spot check: call or e-mail the school and ask whether the agent told them NDWUNG1 is free. Confirmed by ${esc(p.confirmed_name || "?")}.</p>`}
+      <input class="sr" placeholder="What did you find?"><button class="b alt sv">Save the result</button></div>`).join("") : `<p class="muted">Nothing to check.</p>`}</div>`;
+  $$(".sv").forEach((b) => b.onclick = async () => { const c = b.closest("[data-id]"); await fn("desk", { action: "spot_result", id: c.dataset.id, result: $(".sr", c).value }); overview(); });
+}
+async function apps() {
+  const { data, error } = await sb.from("applications").select("*").order("created_at", { ascending: false }).limit(200);
+  if (error) throw error;
+  const waiting = data.filter((x) => x.status === "new"), done = data.filter((x) => x.status !== "new");
+  $("#pane").innerHTML = `<div class="card"><h2>Waiting (${waiting.length})</h2>${waiting.map((x) => `<div class="card" data-id="${x.id}">
+      <div style="display:flex;gap:12px"><img class="pic ph" alt=""><div style="flex:1"><b>${esc(x.full_name)}</b> · ${esc(countryName(x.country, "en"))} ${esc(x.region || "")} ${esc(x.town || "")}<br>
+      <span class="muted">${esc(x.email)} · ${esc(x.phone)}${x.whatsapp ? " · WA " + esc(x.whatsapp) : ""} · applied ${when(x.created_at)}</span><br>
+      Emergency: ${esc(x.emergency_name || "—")} ${esc(x.emergency_phone || "")}<br>Referred by: ${esc(x.referred_code || "—")} · Team: ${esc(x.trainer_code || "—")}<br>
+      <a href="${esc(x.video_link)}" target="_blank" rel="noopener">▶ Training video</a> · <a href="#" class="idv">Identity document</a></div></div>
+      <div class="grid2"><div><label>Agent ID to give</label><input class="code" value="NA-${esc(x.country)}-"></div><div><label>Note (sent if declined)</label><input class="note"></div></div>
+      <button class="b ok2">Approve and invite</button><button class="b red no">Decline</button><div class="msg"></div></div>`).join("") || `<p class="muted">No applications waiting.</p>`}</div>
+    <div class="card"><h2>Decided</h2><table class="t">${done.map((x) => `<tr><td>${esc(x.full_name)}</td><td>${esc(x.country)}</td><td>${x.status}</td><td class="muted">${esc(x.decided_by || "")} ${when(x.decided_at)}</td></tr>`).join("")}</table></div>`;
+  for (const c of $$("[data-id]", $("#pane"))) {
+    fn("desk", { action: "app_file", id: c.dataset.id, which: "photo" }).then((r) => { if (r.url) $(".ph", c).src = r.url; }).catch(() => {});
+    $(".idv", c).onclick = async (e) => { e.preventDefault(); const r = await fn("desk", { action: "app_file", id: c.dataset.id, which: "id" }); if (r.url) window.open(r.url, "_blank"); };
+    $(".ok2", c).onclick = async () => { try { await fn("desk", { action: "app_approve", id: c.dataset.id, agent_code: $(".code", c).value }); apps(); } catch (e) { $(".msg", c).innerHTML = err(e); } };
+    $(".no", c).onclick = async () => { try { await fn("desk", { action: "app_reject", id: c.dataset.id, note: $(".note", c).value }); apps(); } catch (e) { $(".msg", c).innerHTML = err(e); } };
+  }
+}
+async function reports() {
+  const [{ reports: rs }, { data: people }] = await Promise.all([fn("desk", { action: "reports" }), sb.from("staff").select("id,full_name,agent_code")]);
+  const nm = Object.fromEntries((people || []).map((p) => [p.id, `${p.full_name} ${p.agent_code || ""}`]));
+  $("#pane").innerHTML = `<div class="card"><h2>Daily reports (last 31 days)</h2><table class="t"><tr><th>Day</th><th>Trainer</th><th>Schools / visits / agreed / installed</th><th>Check session</th><th>Problems</th><th>Note</th></tr>
+    ${rs.map((r) => `<tr><td>${r.day}</td><td>${esc(nm[r.trainer_id] || "?")}</td><td>${r.totals.schools ?? 0} / ${r.totals.visits ?? 0} / ${r.totals.agreed ?? 0} / ${r.totals.installed ?? 0}</td>
+      <td>${r.training_held ? `✔ ${esc(r.venue || "")} (${(r.attendees || []).length})` : "—"}</td><td>${esc((r.problems || []).join(", "))}</td><td>${esc(r.note || "")}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">No reports yet.</td></tr>`}</table></div>`;
+}
+async function trainers() {
+  const { data } = await sb.from("staff").select("id,full_name,agent_code,country,role,status,is_trainer,trainer_id,venue").eq("role", "agent").order("full_name");
+  const team = {}; (data || []).forEach((p) => { if (p.trainer_id) team[p.trainer_id] = (team[p.trainer_id] || 0) + 1; });
+  $("#pane").innerHTML = `<div class="card"><h2>Make an agent an Agent Trainer</h2><p class="muted">Rules: completed installations, live interview passed, at least 15 approved agents trained, check sessions online or in a free public place. Light Group pays for no venue.</p>
+    <table class="t"><tr><th>Agent</th><th>Team</th><th>Trainer</th><th>Check sessions (online / place)</th><th></th></tr>
+    ${(data || []).map((p) => `<tr data-id="${p.id}"><td><b>${esc(p.full_name)}</b> <span class="muted">${esc(p.agent_code || "")} · ${esc(p.country || "")} · ${p.status}</span></td><td>${team[p.id] || 0}</td>
+      <td><input type="checkbox" class="tr" ${p.is_trainer ? "checked" : ""}></td><td><input class="vn" value="${esc(p.venue || "")}"></td><td><button class="b alt sv">Save</button> <a class="b alt" href="badge.html?id=${p.id}" target="_blank">Badge</a></td></tr>`).join("")}</table></div>`;
+  $$(".sv").forEach((b) => b.onclick = async () => {
+    const tr = b.closest("tr");
+    try { await fn("desk", { action: "set_trainer", id: tr.dataset.id, on: $(".tr", tr).checked, venue: $(".vn", tr).value }); b.textContent = "Saved ✔"; }
+    catch (e) { alert(e.message); }
+  });
+}
+start();
+</script>
+</body>
+</html>

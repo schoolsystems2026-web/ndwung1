@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b6b4a">
+<title>NDWUNG1 Agents</title>
+<link rel="icon" href="../icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="desk.css">
+<style>
+main{max-width:720px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.chips button{background:#fff;border:1px solid var(--line);border-radius:20px;padding:9px 14px;font:inherit;cursor:pointer}
+.chips button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.big{font-size:1.05em;padding:14px 18px!important;width:100%}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}
+.item .r{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pic{width:46px;height:56px;object-fit:cover;border-radius:7px;background:#e8efe9}
+.stat{display:inline-block;min-width:74px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px;margin:3px;background:#fff}
+.stat b{display:block;font-size:1.3em;color:var(--g)}
+.qr{width:190px;height:190px}
+.tick{display:flex;gap:8px;align-items:flex-start;margin:8px 0}.tick input{margin-top:4px}
+.o-interested{background:#e7eff9;color:#1f5fa8}.o-agreed{background:#fff4d6;color:#7a5a00}.o-no{background:#eee;color:#555}
+.o-callback{background:#f3e8fb;color:#6a2c91}.o-installed{background:var(--g2);color:var(--g)}.o-new{background:#f4f4f4}.o-training{background:#e6f6f8;color:#11616b}
+</style>
+</head>
+<body>
+<header class="top"><span class="brand">NDWUNG1 <small id="h-title">Agents</small></span><span class="sp"></span>
+  <span id="h-user"></span>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select></header>
+<main id="app"><div class="card"><p class="muted">…</p></div></main>
+<footer class="f">© Light Group · NDWUNG1 · <a href="index.html">Setup Desk</a> · hello@ndwung1.com</footer>
+<script type="module">
+import { sb, fn, $, $$, esc, pickLang, saveLang, shrinkPhoto, countryOptions, countryName, isCameroon, today } from "./common.js";
+import QRCode from "https://cdn.jsdelivr.net/npm/qrcode@1.5.3/+esm";
+
+const T = {
+  en: {
+    title: "Agents", signin: "Please sign in on the Setup Desk first (with your 2-step code).", goSignin: "Sign in",
+    today: "Today", schools: "My schools", team: "My team", report: "Daily report", shares: "5% shares", me: "Me & badge",
+    addVisit: "+ Log a school visit", findSchool: "Which school?", typeName: "Type the school's name", searching: "Searching…",
+    mine: "yours", taken: "reserved by another agent", free: "free", addNew: "+ It's a new school: add it", name: "School name", town: "Town",
+    country: "Country", kind: "Type", primary: "Primary", secondary: "Secondary", international: "International", chain: "Chain of schools", other: "Other",
+    own: "Run by", private: "Private", public: "Public / government", faith: "Faith / mission", ib: "Follows IB or Cambridge",
+    reserve: "Add and reserve for 30 days", what: "What happened?", o_interested: "Interested", o_agreed: "Agreed", o_no: "Said no",
+    o_callback: "Call back later", o_training: "Training visit", o_installed: "Installed and trained", hours: "How long were you there?",
+    next: "Next step", n_visit: "Second visit", n_training: "Training day", n_call: "Call them", n_send: "School sends its details", n_none: "Nothing",
+    nextDate: "When?", transport: "Transport today", currency: "Currency", note: "Note (optional)", save: "Save the visit", saved: "Saved ✔",
+    price: "Price band", p45: "$45 · up to 300 students", p65: "$65 · 301–1,000", p75: "$75 · over 1,000", p500: "$500 · IB/Cambridge international",
+    priceLocal: "Agreed price in local money", head: "Who decided (name)", role: "Their role", proprietor: "Proprietor", principal: "Principal / Head",
+    manager: "Manager", contact: "Their e-mail or WhatsApp number", told: "I told the school that NDWUNG1 is free and that it can download it and train itself with the free videos. They chose my service.",
+    confirmTitle: "Ask the school to confirm", confirmP: "The head or proprietor must confirm on their own phone. Show them this QR code, or send the link. The job only counts after they confirm.",
+    mailed: "We also e-mailed the link to the school.", copy: "Copy link", copied: "Copied", wa: "Send by WhatsApp",
+    waText: "Hello, please confirm our NDWUNG1 setup agreement (1 minute): ", todayList: "Today's visits", noVisits: "No visits logged today.",
+    reservedTill: "Reserved until", confirmed: "School confirmed ✔", notConfirmed: "Waiting for the school to confirm", link: "Confirmation link",
+    visit: "Log visit", release: "Release", released: "Released", noSchools: "No schools yet. Log your first visit.",
+    quiet: "no visit for 3+ days", last30: "Last 30 days", visits: "visits", agreed: "agreed", installed: "installed", call: "Call",
+    noTeam: "No agents in your team yet. Agents join by typing your Agent ID under “Me & badge”.",
+    repFor: "Report for", auto: "Filled in from your team's visit log", trainingHeld: "Did you hold a check session today?", yes: "Yes", no: "No",
+    venue: "Where was the check session?", vPlace: "Name of the place (or the video-call link)",
+    v_online: "Online (video call)", v_school: "Partner school classroom", v_library: "Public library", v_hall: "Community / church hall", v_cafe: "Café (each pays)", v_other: "Other public place", attendees: "Who attended", problems: "Problems or support needed", pr_retrain: "An agent needs retraining",
+    pr_feature: "A school asked for a feature", pr_pay: "Payment problem", pr_safety: "Safety concern", pr_net: "Internet / power problem", pr_other: "Other (see note)",
+    send: "Send the report", sentRep: "Report sent ✔ Thank you.", already: "Already sent — you can send again to correct it.", deadline: "Due by 8 pm your time on working days.",
+    sh_agent: "You pay your Trainer", sh_trainer: "Your agents pay you", paid: "I paid it", got: "I received it", waiting: "waiting", done: "done", noShares: "Nothing here yet.",
+    shareRule: "Outside Cameroon only: 5% of each completed installation during an agent's first 12 months in a team. Nothing else may ever be charged.",
+    profile: "My profile", photo: "Badge photo", takePhoto: "Take or choose a photo", photoTip: "Face the camera, plain light background, no hat or sunglasses.",
+    phone: "Phone", whatsapp: "WhatsApp", region: "Region / state", address: "Street or quarter", emergency: "Emergency contact (name)", emergencyPh: "Emergency contact (phone)",
+    privacy: "I agree that Light Group keeps these details to manage agents and print my badge (only Light Group sees my address; my Trainer sees my name, photo and phone).",
+    saveP: "Save my profile", badge: "Open my printable badge", myTrainer: "My Trainer", joinTeam: "Join a Trainer's team", trainerCode: "Trainer's Agent ID",
+    join: "Join", leave: "Leave the team", noTrainer: "You are not in a team. That is fine: you can work alone.", youTrainer: "You are an Agent Trainer.",
+    myVenue: "Your registered training place", cm: "Cameroon: report Light Group's 20% from the job page on the Setup Desk.",
+  },
+  fr: {
+    title: "Agents", signin: "Connectez-vous d'abord au Bureau d'installation (avec votre code en 2 étapes).", goSignin: "Se connecter",
+    today: "Aujourd'hui", schools: "Mes établissements", team: "Mon équipe", report: "Rapport du jour", shares: "Parts de 5 %", me: "Moi et badge",
+    addVisit: "+ Enregistrer une visite", findSchool: "Quel établissement ?", typeName: "Tapez le nom de l'établissement", searching: "Recherche…",
+    mine: "à vous", taken: "réservé par un autre agent", free: "libre", addNew: "+ C'est un nouvel établissement : l'ajouter", name: "Nom de l'établissement", town: "Ville",
+    country: "Pays", kind: "Type", primary: "Primaire", secondary: "Secondaire", international: "International", chain: "Groupe d'établissements", other: "Autre",
+    own: "Géré par", private: "Privé", public: "Public", faith: "Confessionnel / mission", ib: "Suit l'IB ou Cambridge",
+    reserve: "Ajouter et réserver 30 jours", what: "Qu'est-ce qui s'est passé ?", o_interested: "Intéressé", o_agreed: "D'accord", o_no: "A refusé",
+    o_callback: "Rappeler plus tard", o_training: "Visite de formation", o_installed: "Installé et formé", hours: "Combien de temps êtes-vous resté ?",
+    next: "Prochaine étape", n_visit: "Deuxième visite", n_training: "Jour de formation", n_call: "Les appeler", n_send: "L'établissement envoie ses informations", n_none: "Rien",
+    nextDate: "Quand ?", transport: "Transport aujourd'hui", currency: "Monnaie", note: "Note (facultatif)", save: "Enregistrer la visite", saved: "Enregistré ✔",
+    price: "Tranche de prix", p45: "45 $ · jusqu'à 300 élèves", p65: "65 $ · 301–1 000", p75: "75 $ · plus de 1 000", p500: "500 $ · international IB/Cambridge",
+    priceLocal: "Prix convenu en monnaie locale", head: "Qui a décidé (nom)", role: "Sa fonction", proprietor: "Promoteur", principal: "Principal / Directeur",
+    manager: "Gestionnaire", contact: "Son e-mail ou numéro WhatsApp", told: "J'ai dit à l'établissement que NDWUNG1 est gratuit et qu'il peut le télécharger et se former avec les vidéos gratuites. Il a choisi mon service.",
+    confirmTitle: "Demander la confirmation à l'établissement", confirmP: "Le chef d'établissement ou le promoteur doit confirmer sur son propre téléphone. Montrez-lui ce code QR ou envoyez le lien. Le dossier ne compte qu'après sa confirmation.",
+    mailed: "Nous avons aussi envoyé le lien par e-mail à l'établissement.", copy: "Copier le lien", copied: "Copié", wa: "Envoyer par WhatsApp",
+    waText: "Bonjour, merci de confirmer notre accord d'installation NDWUNG1 (1 minute) : ", todayList: "Visites du jour", noVisits: "Aucune visite aujourd'hui.",
+    reservedTill: "Réservé jusqu'au", confirmed: "Confirmé par l'établissement ✔", notConfirmed: "En attente de la confirmation de l'établissement", link: "Lien de confirmation",
+    visit: "Enregistrer une visite", release: "Libérer", released: "Libéré", noSchools: "Aucun établissement. Enregistrez votre première visite.",
+    quiet: "aucune visite depuis 3 jours ou plus", last30: "30 derniers jours", visits: "visites", agreed: "d'accord", installed: "installés", call: "Appeler",
+    noTeam: "Aucun agent dans votre équipe. Les agents rejoignent l'équipe en tapant votre ID d'agent dans « Moi et badge ».",
+    repFor: "Rapport du", auto: "Rempli à partir des visites de votre équipe", trainingHeld: "Avez-vous tenu une séance de vérification aujourd'hui ?", yes: "Oui", no: "Non",
+    venue: "Où a eu lieu la séance de vérification ?", vPlace: "Nom du lieu (ou lien de l'appel vidéo)",
+    v_online: "En ligne (appel vidéo)", v_school: "Classe d'un établissement partenaire", v_library: "Bibliothèque publique", v_hall: "Salle communautaire / paroissiale", v_cafe: "Café (chacun paie)", v_other: "Autre lieu public", attendees: "Présents", problems: "Problèmes ou besoin d'aide", pr_retrain: "Un agent doit être reformé",
+    pr_feature: "Un établissement a demandé une fonction", pr_pay: "Problème de paiement", pr_safety: "Problème de sécurité", pr_net: "Problème d'internet / d'électricité", pr_other: "Autre (voir la note)",
+    send: "Envoyer le rapport", sentRep: "Rapport envoyé ✔ Merci.", already: "Déjà envoyé — vous pouvez le renvoyer pour le corriger.", deadline: "À envoyer avant 20 h (votre heure) les jours ouvrables.",
+    sh_agent: "Vous payez votre Formateur", sh_trainer: "Vos agents vous paient", paid: "Je l'ai payé", got: "Je l'ai reçu", waiting: "en attente", done: "fait", noShares: "Rien pour l'instant.",
+    shareRule: "Hors du Cameroun seulement : 5 % de chaque installation terminée pendant les 12 premiers mois d'un agent dans une équipe. Rien d'autre ne peut jamais être demandé.",
+    profile: "Mon profil", photo: "Photo du badge", takePhoto: "Prendre ou choisir une photo", photoTip: "Face à l'appareil, fond clair et uni, sans chapeau ni lunettes de soleil.",
+    phone: "Téléphone", whatsapp: "WhatsApp", region: "Région", address: "Rue ou quartier", emergency: "Contact d'urgence (nom)", emergencyPh: "Contact d'urgence (téléphone)",
+    privacy: "J'accepte que Light Group garde ces informations pour gérer les agents et imprimer mon badge (seul Light Group voit mon adresse ; mon Formateur voit mon nom, ma photo et mon téléphone).",
+    saveP: "Enregistrer mon profil", badge: "Ouvrir mon badge à imprimer", myTrainer: "Mon Formateur", joinTeam: "Rejoindre l'équipe d'un Formateur", trainerCode: "ID d'agent du Formateur",
+    join: "Rejoindre", leave: "Quitter l'équipe", noTrainer: "Vous n'êtes dans aucune équipe. Ce n'est pas un problème : vous pouvez travailler seul.", youTrainer: "Vous êtes Agent Formateur.",
+    myVenue: "Votre lieu de formation enregistré", cm: "Cameroun : déclarez les 20 % de Light Group depuis la page du dossier sur le Bureau.",
+  },
+};
+const VTYPES = ["online", "school", "library", "hall", "cafe", "other"];
+let lang = pickLang(), me = null, prof = null, tab = "today", draft = null;
+const t = (k) => T[lang][k] ?? T.en[k] ?? k;
+const app = $("#app");
+const err = (e) => `<div class="err">${esc(e.message || e)}</div>`;
+const chips = (id, opts, val) => `<div class="chips" id="${id}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${String(val) === String(v) ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
+function chipVal(id, multi = false) { const on = $$(`#${id} button.on`).map((b) => b.dataset.v); return multi ? on : on[0] ?? ""; }
+function wireChips(id, multi = false, cb) {
+  $$(`#${id} button`).forEach((b) => b.onclick = () => {
+    if (!multi) $$(`#${id} button`).forEach((x) => x !== b && x.classList.remove("on"));
+    b.classList.toggle("on", multi ? !b.classList.contains("on") : true); cb?.(b.dataset.v);
+  });
+}
+const store = { get: (k, d = "") => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } } };
+$("#lang").value = lang;
+$("#lang").onchange = (e) => { lang = e.target.value; saveLang(lang); render(); };
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  const { data: aal } = session ? await sb.auth.mfa.getAuthenticatorAssuranceLevel() : { data: null };
+  if (!session || aal?.currentLevel !== "aal2") {
+    app.innerHTML = `<div class="card narrow"><p>${t("signin")}</p><a class="b" href="index.html?next=tracker.html">${t("goSignin")}</a></div>`; return;
+  }
+  try { me = (await fn("desk", { action: "me" })).me; prof = await fn("desk", { action: "profile_get" }); } catch (e) { app.innerHTML = `<div class="card narrow">${err(e)}</div>`; return; }
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (tz && prof.profile.tz !== tz) fn("desk", { action: "profile_save", tz }).catch(() => {});
+  $("#h-user").textContent = `${me.full_name}${me.agent_code ? " · " + me.agent_code : ""}`;
+  if (!prof.profile.photo_path || !prof.profile.privacy_ok_at) tab = "me";
+  render();
+}
+
+function render() {
+  document.documentElement.lang = lang; $("#h-title").textContent = t("title");
+  const tabs = ["today", "schools", ...(me.is_trainer ? ["team", "report"] : []), "shares", "me"];
+  app.innerHTML = `<div class="tabs">${tabs.map((k) => `<button data-t="${k}" class="${tab === k ? "on" : ""}">${t(k)}</button>`).join("")}</div><div id="pane"></div>`;
+  $$(".tabs button").forEach((b) => b.onclick = () => { tab = b.dataset.t; draft = null; render(); });
+  ({ today: todayPane, schools: schoolsPane, team: teamPane, report: reportPane, shares: sharesPane, me: mePane })[tab]();
+}
+
+// ---------------------------------------------------------------- today: log a visit
+async function todayPane() {
+  const pane = $("#pane");
+  if (draft) return visitForm();
+  pane.innerHTML = `<button class="b big" id="add">${t("addVisit")}</button>
+    ${isCameroon(me.country) ? `<p class="muted">${t("cm")}</p>` : ""}<div class="card"><h2>${t("todayList")}</h2><div id="list"><p class="muted">…</p></div></div>`;
+  $("#add").onclick = () => { draft = { step: "find" }; visitForm(); };
+  const { visits } = await fn("desk", { action: "my_visits" });
+  const tv = visits.filter((v) => v.on_day === today());
+  $("#list").innerHTML = tv.length ? tv.map((v) => `<div class="item"><div class="r"><b>${esc(v.prospects?.name)}</b><span class="badge o-${v.outcome}">${t("o_" + v.outcome)}</span></div>
+    <span class="muted">${esc(v.prospects?.town || "")} ${esc(v.prospects?.country || "")}${v.hours ? ` · ${v.hours} h` : ""}${v.note ? ` · ${esc(v.note)}` : ""}</span></div>`).join("") : `<p class="muted">${t("noVisits")}</p>`;
+}
+
+function visitForm() {
+  const pane = $("#pane");
+  if (draft.step === "find") {
+    pane.innerHTML = `<div class="card"><h2>${t("findSchool")}</h2><input id="q" placeholder="${t("typeName")}" autocomplete="off"><div id="res"></div>
+      <button class="b alt" id="new">${t("addNew")}</button></div>`;
+    let timer;
+    $("#q").oninput = () => { clearTimeout(timer); timer = setTimeout(find, 300); };
+    $("#q").focus();
+    $("#new").onclick = () => { draft = { step: "new", name: $("#q").value.trim() }; visitForm(); };
+    async function find() {
+      const q = $("#q").value.trim(); if (q.length < 2) { $("#res").innerHTML = ""; return; }
+      $("#res").innerHTML = `<p class="muted">${t("searching")}</p>`;
+      const { schools } = await fn("desk", { action: "school_find", q });
+      $("#res").innerHTML = schools.map((s) => `<div class="item ${s.taken ? "" : "pick"}" data-id="${s.id}" style="${s.taken ? "opacity:.55" : "cursor:pointer"}"><div class="r"><b>${esc(s.name)}</b>
+        <span class="muted">${s.mine ? t("mine") : s.taken ? t("taken") : t("free")}</span></div><span class="muted">${esc(s.town || "")} · ${esc(countryName(s.country, lang))}</span></div>`).join("");
+      $$("#res .pick").forEach((d) => d.onclick = async () => {
+        const s = schools.find((x) => x.id === d.dataset.id);
+        try { if (!s.mine) await fn("desk", { action: "school_reserve", id: s.id }); draft = { step: "visit", id: s.id, name: s.name, country: s.country }; visitForm(); }
+        catch (e) { $("#res").insertAdjacentHTML("afterbegin", err(e)); }
+      });
+    }
+    return;
+  }
+  if (draft.step === "new") {
+    pane.innerHTML = `<div class="card"><h2>${t("addNew").replace("+ ", "")}</h2>
+      <label>${t("name")}</label><input id="n" value="${esc(draft.name || "")}">
+      <div class="grid2"><div><label>${t("town")}</label><input id="tw" value="${esc(prof.profile.town || "")}"></div>
+      <div><label>${t("country")}</label><select id="c">${countryOptions(lang, (me.country || "").length === 2 ? me.country : "")}</select></div></div>
+      <label>${t("kind")}</label>${chips("k", [["primary", t("primary")], ["secondary", t("secondary")], ["international", t("international")], ["chain", t("chain")], ["other", t("other")]], "")}
+      <label>${t("own")}</label>${chips("o", [["private", t("private")], ["public", t("public")], ["faith", t("faith")], ["other", t("other")]], "")}
+      <label class="tick"><input type="checkbox" id="ib"> ${t("ib")}</label>
+      <button class="b" id="go">${t("reserve")}</button><div id="msg"></div></div>`;
+    wireChips("k"); wireChips("o");
+    $("#go").onclick = async () => {
+      try {
+        const r = await fn("desk", { action: "school_add", name: $("#n").value, town: $("#tw").value, country: $("#c").value, kind: chipVal("k"), ownership: chipVal("o"), international: $("#ib").checked });
+        draft = { step: "visit", id: r.id, name: $("#n").value.trim(), country: $("#c").value, international: $("#ib").checked }; visitForm();
+      } catch (e) { $("#msg").innerHTML = err(e); }
+    };
+    return;
+  }
+  if (draft.step === "visit") {
+    const cur = store.get("cur", ""), outs = ["interested", "agreed", "no", "callback", "training", "installed"];
+    pane.innerHTML = `<div class="card"><h2>${esc(draft.name)}</h2>
+      <label>${t("what")}</label>${chips("out", outs.map((o) => [o, t("o_" + o)]), draft.outcome || "")}
+      <div id="agreed" class="hide"><label>${t("price")}</label>${chips("band", [["45", t("p45")], ["65", t("p65")], ["75", t("p75")], ["500", t("p500")]], "")}
+        <div class="grid2"><div><label>${t("priceLocal")}</label><input id="pl" type="number" inputmode="decimal"></div><div><label>${t("currency")}</label><input id="pc" maxlength="3" value="${esc(cur)}" placeholder="XAF, NGN, BRL…"></div></div>
+        <label>${t("head")}</label><input id="hn"><label>${t("role")}</label>${chips("hr", [["proprietor", t("proprietor")], ["principal", t("principal")], ["manager", t("manager")]], "")}
+        <label>${t("contact")}</label><input id="hc" placeholder="name@school.org / +237…">
+        <label class="tick"><input type="checkbox" id="told"> <span>${t("told")}</span></label></div>
+      <div id="hrs" class="hide"><label>${t("hours")}</label>${chips("h", [["1", "1 h"], ["2", "2 h"], ["3", "3 h"], ["4", "4 h+"]], "")}</div>
+      <label>${t("next")}</label>${chips("nx", [["visit", t("n_visit")], ["training", t("n_training")], ["call", t("n_call")], ["send", t("n_send")], ["", t("n_none")]], "")}
+      <label>${t("nextDate")}</label><input id="nd" type="date" min="${today()}">
+      <div class="grid2"><div><label>${t("transport")}</label><input id="tr" type="number" inputmode="decimal" placeholder="0"></div><div><label>${t("currency")}</label><input id="tc" maxlength="3" value="${esc(cur)}"></div></div>
+      <label>${t("note")}</label><input id="nt">
+      <button class="b big" id="go">${t("save")}</button><div id="msg"></div></div>`;
+    const show = (o) => { $("#agreed").classList.toggle("hide", o !== "agreed"); $("#hrs").classList.toggle("hide", !["training", "installed"].includes(o)); };
+    wireChips("out", false, show); wireChips("band"); wireChips("hr"); wireChips("h"); wireChips("nx");
+    $("#go").onclick = async () => {
+      const outcome = chipVal("out"); if (!outcome) { $("#msg").innerHTML = err(t("what")); return; }
+      const nx = chipVal("nx"); const curv = ($("#pc").value || $("#tc").value).toUpperCase(); if (curv) store.set("cur", curv);
+      const body = { action: "visit", prospect_id: draft.id, outcome, lang, hours: chipVal("h") || null, next_step: nx ? t("n_" + nx) : "", next_date: $("#nd").value,
+        transport: $("#tr").value, transport_currency: $("#tc").value, note: $("#nt").value,
+        price_usd: chipVal("band"), price_local: $("#pl").value, currency: $("#pc").value, head_name: $("#hn").value, head_role: chipVal("hr"),
+        head_contact: $("#hc").value, told_free: $("#told").checked, international: draft.international || chipVal("band") === "500" };
+      $("#go").disabled = true;
+      try {
+        const r = await fn("desk", body);
+        if (r.confirm_link) { draft = { step: "link", name: draft.name, link: r.confirm_link, mailed: r.mailed }; return visitForm(); }
+        draft = null; todayPane();
+      } catch (e) { $("#msg").innerHTML = err(e); $("#go").disabled = false; }
+    };
+    return;
+  }
+  if (draft.step === "link") return linkCard(pane, draft.name, draft.link, draft.mailed);
+}
+
+async function linkCard(el, name, link, mailed) {
+  el.innerHTML = `<div class="card"><h2>${t("confirmTitle")}</h2><p><b>${esc(name)}</b></p><p>${t("confirmP")}</p>
+    <canvas id="qr" class="qr"></canvas><p class="mono" style="word-break:break-all">${esc(link)}</p>${mailed ? `<div class="ok">${t("mailed")}</div>` : ""}
+    <button class="b" id="cp">${t("copy")}</button><a class="b alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t("waText") + link)}">${t("wa")}</a>
+    <button class="b alt" id="ok">✔</button></div>`;
+  await QRCode.toCanvas($("#qr"), link, { width: 190, margin: 1 });
+  $("#cp").onclick = async () => { await navigator.clipboard.writeText(link).catch(() => {}); $("#cp").textContent = t("copied"); };
+  $("#ok").onclick = () => { draft = null; render(); };
+}
+
+// ---------------------------------------------------------------- my schools
+async function schoolsPane() {
+  const pane = $("#pane"); pane.innerHTML = `<p class="muted">…</p>`;
+  const { schools } = await fn("desk", { action: "my_schools", lang });
+  pane.innerHTML = schools.length ? schools.map((s) => `<div class="item" data-id="${s.id}"><div class="r"><b>${esc(s.name)}</b><span class="badge o-${s.outcome}">${s.outcome === "new" ? "—" : t("o_" + s.outcome)}</span></div>
+    <span class="muted">${esc(s.town || "")} · ${esc(countryName(s.country, lang))}${s.reserved_until ? ` · ${t("reservedTill")} ${s.reserved_until}` : ""}${s.next_step ? ` · ${esc(s.next_step)} ${s.next_date || ""}` : ""}</span>
+    ${s.confirm_link ? `<p class="muted">${s.informed_at ? `<b style="color:var(--g)">${t("confirmed")}</b> · ${esc(s.confirmed_name || "")}` : t("notConfirmed")}</p>` : ""}
+    <div><button class="b v">${t("visit")}</button>${s.confirm_link && !s.informed_at ? `<button class="b alt l">${t("link")}</button>` : ""}
+    ${s.outcome !== "installed" ? `<button class="b alt rel">${t("release")}</button>` : ""}</div></div>`).join("") : `<p class="muted">${t("noSchools")}</p>`;
+  $$(".item", pane).forEach((d) => {
+    const s = schools.find((x) => x.id === d.dataset.id);
+    $(".v", d).onclick = () => { draft = { step: "visit", id: s.id, name: s.name, country: s.country, international: s.international }; tab = "today"; render(); };
+    $(".l", d) && ($(".l", d).onclick = () => linkCard(pane, s.name, s.confirm_link, false));
+    $(".rel", d) && ($(".rel", d).onclick = async () => { await fn("desk", { action: "school_release", id: s.id }); schoolsPane(); });
+  });
+}
+
+// ---------------------------------------------------------------- my team (Trainers)
+async function teamPane() {
+  const pane = $("#pane"); pane.innerHTML = `<p class="muted">…</p>`;
+  const { team } = await fn("desk", { action: "team" });
+  const sum = team.reduce((a, m) => ({ v: a.v + m.visits, g: a.g + m.agreed, i: a.i + m.installed }), { v: 0, g: 0, i: 0 });
+  pane.innerHTML = `<div class="card"><h2>${t("last30")}</h2><span class="stat"><b>${team.length}</b>agents</span><span class="stat"><b>${sum.v}</b>${t("visits")}</span>
+    <span class="stat"><b>${sum.g}</b>${t("agreed")}</span><span class="stat"><b>${sum.i}</b>${t("installed")}</span></div>
+    ${team.length ? team.map((m) => `<div class="item"><div class="r" style="justify-content:flex-start">${m.photo ? `<img class="pic" src="${esc(m.photo)}" alt="">` : `<span class="pic"></span>`}
+      <div style="flex:1"><b>${esc(m.full_name)}</b> <span class="muted">${esc(m.agent_code || "")}</span><br><span class="muted">${esc(m.town || "")} · ${m.visits} ${t("visits")} · ${m.agreed} ${t("agreed")} · ${m.installed} ${t("installed")}</span>
+      ${m.quiet ? `<br><span class="badge" style="background:var(--red2);color:var(--red)">${t("quiet")}</span>` : ""}</div>
+      ${m.phone ? `<a class="b alt" href="tel:${esc(m.phone)}">${t("call")}</a>` : ""}${m.whatsapp ? `<a class="b alt" target="_blank" href="https://wa.me/${esc(String(m.whatsapp).replace(/\D/g, ""))}">WhatsApp</a>` : ""}</div></div>`).join("")
+      : `<p class="muted">${t("noTeam")}</p>`}`;
+}
+
+// ---------------------------------------------------------------- daily report (Trainers)
+async function reportPane(day) {
+  const pane = $("#pane"); pane.innerHTML = `<p class="muted">…</p>`;
+  const [{ day: d, auto, report, venue }, { team }] = await Promise.all([fn("desk", { action: "report_get", day }), fn("desk", { action: "team" })]);
+  const tt = auto.totals, r = report || {};
+  pane.innerHTML = `<div class="card"><h2>${t("repFor")} <input type="date" id="dy" value="${d}" max="${today()}" style="width:auto"></h2><p class="muted">${t("deadline")}</p>
+    ${report ? `<div class="ok">${t("already")}</div>` : ""}
+    <h3>${t("auto")}</h3><span class="stat"><b>${tt.schools}</b>schools</span><span class="stat"><b>${tt.visits}</b>${t("visits")}</span><span class="stat"><b>${tt.interested}</b>${t("o_interested")}</span>
+    <span class="stat"><b>${tt.agreed}</b>${t("agreed")}</span><span class="stat"><b>${tt.no}</b>${t("o_no")}</span><span class="stat"><b>${tt.installed}</b>${t("installed")}</span>
+    <table class="t" style="margin-top:8px">${auto.per_agent.filter((x) => x.visits).map((x) => `<tr><td>${esc(x.name)}</td><td>${x.visits} ${t("visits")}</td><td>${x.agreed} ${t("agreed")}</td><td>${x.installed} ${t("installed")}</td></tr>`).join("")}</table>
+    <label>${t("trainingHeld")}</label>${chips("th", [["1", t("yes")], ["0", t("no")]], report ? (r.training_held ? "1" : "0") : "")}
+    <div id="tdet" class="${r.training_held ? "" : "hide"}"><label>${t("venue")}</label>${chips("vt", VTYPES.map((k) => [k, t("v_" + k)]), "")}<input id="vn" placeholder="${t("vPlace")}" value="${esc(r.venue || venue || "")}">
+      <label>${t("attendees")}</label>${chips("att", team.map((m) => [m.id, m.full_name]), "")}</div>
+    <label>${t("problems")}</label>${chips("pb", ["retrain", "feature", "pay", "safety", "net", "other"].map((k) => [k, t("pr_" + k)]), "")}
+    <label>${t("note")}</label><textarea id="nt">${esc(r.note || "")}</textarea>
+    <button class="b big" id="go">${t("send")}</button><div id="msg"></div></div>`;
+  (r.attendees || []).forEach((id) => $(`#att button[data-v="${id}"]`)?.classList.add("on"));
+  (r.problems || []).forEach((p) => $$("#pb button").find((b) => t("pr_" + b.dataset.v) === p || b.dataset.v === p)?.classList.add("on"));
+  wireChips("th", false, (v) => $("#tdet").classList.toggle("hide", v !== "1")); wireChips("att", true); wireChips("pb", true); wireChips("vt");
+  const vprev = String(r.venue || venue || ""); VTYPES.forEach((k) => { if (vprev.startsWith(T.en["v_" + k] + " — ")) { $(`#vt button[data-v="${k}"]`)?.classList.add("on"); $("#vn").value = vprev.slice(T.en["v_" + k].length + 3); } });
+  $("#dy").onchange = () => reportPane($("#dy").value);
+  $("#go").onclick = async () => {
+    if (chipVal("th") === "") { $("#msg").innerHTML = err(t("trainingHeld")); return; }
+    try {
+      if (chipVal("th") === "1" && !chipVal("vt")) { $("#msg").innerHTML = err(t("venue")); return; }
+      const vt = chipVal("vt"), place = $("#vn").value.trim();
+      await fn("desk", { action: "report_submit", day: d, training_held: chipVal("th") === "1", venue: vt ? `${T.en["v_" + vt]} — ${place}` : place, attendees: chipVal("att", true),
+        problems: chipVal("pb", true).map((k) => T.en["pr_" + k]), note: $("#nt").value });
+      $("#msg").innerHTML = `<div class="ok">${t("sentRep")}</div>`;
+    } catch (e) { $("#msg").innerHTML = err(e); }
+  };
+}
+
+// ---------------------------------------------------------------- 5% shares
+async function sharesPane() {
+  const pane = $("#pane"); pane.innerHTML = `<p class="muted">…</p>`;
+  const { shares } = await fn("desk", { action: "shares" });
+  const row = (s, asAgent) => `<div class="item" data-id="${s.prospect_id}"><div class="r"><b>${esc(s.prospects?.name)}</b><b>${s.share} ${esc(s.currency)}</b></div>
+    <span class="muted">5% × ${s.fee} ${esc(s.currency)} · ${t("paid")}: ${s.agent_paid_at ? t("done") : t("waiting")} · ${t("got")}: ${s.trainer_got_at ? t("done") : t("waiting")}</span><br>
+    ${asAgent && !s.agent_paid_at ? `<button class="b pd">${t("paid")}</button>` : ""}${!asAgent && !s.trainer_got_at ? `<button class="b gt">${t("got")}</button>` : ""}</div>`;
+  const mine = shares.filter((s) => s.agent_id === me.id), theirs = shares.filter((s) => s.trainer_id === me.id);
+  pane.innerHTML = `<p class="muted">${t("shareRule")}</p><div class="card"><h2>${t("sh_agent")}</h2>${mine.map((s) => row(s, true)).join("") || `<p class="muted">${t("noShares")}</p>`}</div>
+    ${me.is_trainer ? `<div class="card"><h2>${t("sh_trainer")}</h2>${theirs.map((s) => row(s, false)).join("") || `<p class="muted">${t("noShares")}</p>`}</div>` : ""}`;
+  $$(".pd").forEach((b) => b.onclick = async () => { await fn("desk", { action: "share_paid", prospect_id: b.closest(".item").dataset.id }); sharesPane(); });
+  $$(".gt").forEach((b) => b.onclick = async () => { await fn("desk", { action: "share_got", prospect_id: b.closest(".item").dataset.id }); sharesPane(); });
+}
+
+// ---------------------------------------------------------------- me, profile, badge, team
+async function mePane() {
+  const p = prof.profile, pane = $("#pane");
+  pane.innerHTML = `<div class="card"><h2>${t("profile")}</h2>
+    <div class="r" style="display:flex;gap:14px;align-items:center">${prof.photo ? `<img src="${esc(prof.photo)}" style="width:96px;height:118px;object-fit:cover;border-radius:10px">` : `<span class="pic" style="width:96px;height:118px"></span>`}
+      <div><label class="b alt" style="cursor:pointer">${t("takePhoto")}<input id="ph" type="file" accept="image/*" capture="user" class="hide"></label><p class="muted">${t("photoTip")}</p></div></div>
+    <div class="grid2"><div><label>${t("phone")}</label><input id="f_phone" value="${esc(p.phone || "")}"></div><div><label>${t("whatsapp")}</label><input id="f_whatsapp" value="${esc(p.whatsapp || "")}"></div>
+    <div><label>${t("region")}</label><input id="f_region" value="${esc(p.region || "")}"></div><div><label>${t("town")}</label><input id="f_town" value="${esc(p.town || "")}"></div></div>
+    <label>${t("address")}</label><input id="f_address" value="${esc(p.address || "")}">
+    <div class="grid2"><div><label>${t("emergency")}</label><input id="f_emergency_name" value="${esc(p.emergency_name || "")}"></div><div><label>${t("emergencyPh")}</label><input id="f_emergency_phone" value="${esc(p.emergency_phone || "")}"></div></div>
+    ${me.is_trainer ? `<label>${t("myVenue")}</label><input id="f_venue" value="${esc(p.venue || "")}">` : ""}
+    <label class="tick"><input type="checkbox" id="pv" ${p.privacy_ok_at ? "checked" : ""}> <span>${t("privacy")}</span></label>
+    <button class="b" id="sv">${t("saveP")}</button> ${p.agent_code ? `<a class="b alt" href="badge.html">${t("badge")}</a>` : ""}<div id="msg"></div></div>
+    <div class="card"><h2>${t("myTrainer")}</h2>${me.is_trainer ? `<p><b>${t("youTrainer")}</b></p>` : prof.trainer ? `<p><b>${esc(prof.trainer.full_name)}</b> · ${esc(prof.trainer.agent_code || "")} · ${esc(prof.trainer.phone || "")}</p>
+      <button class="b alt" id="lv">${t("leave")}</button>` : `<p class="muted">${t("noTrainer")}</p><label>${t("trainerCode")}</label><input id="tcd" placeholder="NA-CM-0001"><button class="b" id="jn">${t("join")}</button>`}<div id="msg2"></div></div>`;
+  $("#ph").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const small = await shrinkPhoto(f, 800); const up = await fn("desk", { action: "photo_upload" });
+      const { error } = await sb.storage.from("people").uploadToSignedUrl(up.path, up.token, small, { contentType: "image/jpeg" }); if (error) throw error;
+      const r = await fn("desk", { action: "photo_saved", path: up.path }); prof.photo = r.photo; prof.profile.photo_path = up.path; mePane();
+    } catch (er) { $("#msg").innerHTML = err(er); }
+  };
+  $("#sv").onclick = async () => {
+    const body = { action: "profile_save", privacy_ok: $("#pv").checked };
+    for (const k of ["phone", "whatsapp", "region", "town", "address", "emergency_name", "emergency_phone", "venue"]) if ($("#f_" + k)) body[k] = $("#f_" + k).value;
+    if (!$("#pv").checked) { $("#msg").innerHTML = err(t("privacy")); return; }
+    try { await fn("desk", body); prof = await fn("desk", { action: "profile_get" }); $("#msg").innerHTML = `<div class="ok">${t("saved")}</div>`; } catch (e) { $("#msg").innerHTML = err(e); }
+  };
+  $("#jn") && ($("#jn").onclick = async () => { try { await fn("desk", { action: "team_join", code: $("#tcd").value }); me = (await fn("desk", { action: "me" })).me; prof = await fn("desk", { action: "profile_get" }); mePane(); } catch (e) { $("#msg2").innerHTML = err(e); } });
+  $("#lv") && ($("#lv").onclick = async () => { await fn("desk", { action: "team_leave" }); prof = await fn("desk", { action: "profile_get" }); mePane(); });
+}
+
+start();
+</script>
+</body>
+</html>

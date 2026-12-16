@@ -61,7 +61,8 @@ const T = {
     sRefund: "Transport refund", trSpent: "spent", sBonus: "Referral bonus to", sFromAgent: "of it taken from the agent's refund", sAgent: "Send to the agent", sLG: "Light Group keeps",
     notReady: "Not ready yet: both visits must be recorded with at least 2 hours each.", forceBuild: "Build before the 20% is confirmed",
     needPay: "Light Group must confirm its 20% before the school is built.", refBy: "Referred by", noRef: "— nobody —", agentId: "Agent ID (badge)", badgeValid: "Badge valid until",
-    payRules: "You keep 80%. Deposit Light Group's 20% and send the receipt here. After the 2 training visits Light Group refunds your transport from its 20%: all of it, up to the whole 20% (never more).",
+    payRules: "Cameroon only. The school pays you 80% and pays Light Group's 20% directly (or, for cash-only schools, you pay it in within 48 hours). Send the receipt here. Light Group keeps 10% of its 20% for taxes and fees; from the rest it refunds your transport after the 2 training visits. Outside Cameroon the school pays you in full and nothing is reported here.",
+    schoolDirect: "The school paid Light Group directly",
     payHint: "Agents: report the payment from the school's page.", total: "Total", noPay: "No payments yet.",
   },
   fr: {
@@ -102,7 +103,8 @@ const T = {
     sRefund: "Remboursement du transport", trSpent: "dépensé", sBonus: "Prime de parrainage pour", sFromAgent: "dont une partie prise sur le remboursement de l'agent", sAgent: "À envoyer à l'agent", sLG: "Light Group garde",
     notReady: "Pas encore prêt : les deux visites doivent être enregistrées avec au moins 2 heures chacune.", forceBuild: "Construire avant la confirmation des 20 %",
     needPay: "Light Group doit confirmer ses 20 % avant la construction de l'établissement.", refBy: "Recommandé par", noRef: "— personne —", agentId: "ID d'agent (badge)", badgeValid: "Badge valable jusqu'au",
-    payRules: "Vous gardez 80 %. Déposez les 20 % de Light Group et envoyez le reçu ici. Après les 2 visites de formation, Light Group rembourse votre transport sur ses 20 % : en entier, jusqu'à la totalité des 20 % (jamais plus).",
+    payRules: "Cameroun seulement. L'établissement vous paie 80 % et verse directement les 20 % de Light Group (ou, s'il ne paie qu'en espèces, vous les versez dans les 48 heures). Envoyez le reçu ici. Light Group garde 10 % de ses 20 % pour les impôts et frais ; sur le reste, il rembourse votre transport après les 2 visites de formation. Hors du Cameroun, l'établissement vous paie la totalité et rien n'est déclaré ici.",
+    schoolDirect: "L'établissement a payé Light Group directement",
     payHint: "Agents : déclarez le paiement depuis la page de l'établissement.", total: "Total", noPay: "Aucun paiement pour l'instant.",
   },
 };
@@ -160,6 +162,9 @@ async function route() {
     try { me = (await fn("desk", { action: "me" })).me; } catch (e) { app.innerHTML = `<div class="card narrow">${err(t("noaccess"))}</div>`; return; }
   }
   $("#h-user").textContent = `${me.full_name} · ${ROLES[lang][me.role]}`;
+  const next = new URLSearchParams(location.search).get("next");
+  if (next && /^(tracker|agents|badge)\.html$/.test(next)) { location.replace(next); return; }
+  if (!$("#h-links")) $("#h-user").insertAdjacentHTML("afterend", `<span id="h-links"><a href="tracker.html" style="color:#fff">${lang === "fr" ? "Appli agents" : "Agent app"}</a>${me.role !== "agent" ? ` · <a href="agents.html" style="color:#fff">${lang === "fr" ? "Suivi des agents" : "Agent tracker"}</a>` : ""}</span>`);
   return main();
 }
 
@@ -223,7 +228,7 @@ function mfaVerify(factor) {
 async function main() {
   const boss = me.role !== "agent";
   if (boss) {
-    staff = (await sb.from("staff").select("*").order("full_name")).data || [];
+    staff = (await sb.from("staff").select("id,full_name,email,phone,country,role,status,id_checked,agreement_signed,training_done,test_passed,pay_per_job,notes,created_at,referred_by,agent_code,badge_valid,is_trainer,trainer_id,team_joined").order("full_name")).data || [];
     try { contacts = Object.fromEntries((await fn("desk", { action: "contacts" })).contacts.map((c) => [c.id, c])); } catch { contacts = {}; }
   } else staff = [me];
   if (view.job) return jobPage(view.job);
@@ -403,6 +408,10 @@ function actions(job, hasForm) {
 // ------------------------------------------------------------------ money
 async function payCard(job) {
   const box = $("#paycard"), admin = me.role === "admin";
+  if (!/^(cm|camer)/i.test(String(job.country || "").trim())) {
+    box.innerHTML = `<h2>${t("payTitle")}</h2><p class="muted">${lang === "fr" ? "Hors du Cameroun : l'établissement paie l'agent en totalité, Light Group ne prend rien. Rien à déclarer ici." : "Outside Cameroon: the school pays the agent in full and Light Group takes nothing. Nothing to report here."}</p>`;
+    return;
+  }
   const { data: p } = await sb.from("payments").select("*").eq("job_id", job.id).maybeSingle();
   const st = p ? p.status : "none", cur = p?.currency || (/camer/i.test(job.country || "") ? "XAF" : "");
   const canReport = !p || ["reported", "rejected"].includes(st);
@@ -410,14 +419,14 @@ async function payCard(job) {
   let h = `<h2>${t("payTitle")}</h2><p>${t("payStatus")}: <b>${PAY_STATUS[lang][st]}</b></p>`;
   if (p?.admin_note) h += `<div class="info"><b>${t("adminNote")}:</b> ${esc(p.admin_note)}</div>`;
   if (p) h += `<table class="t"><tr><td>${t("price")}</td><td>$${p.price_usd}</td></tr><tr><td>${t("schoolPaid")}</td><td>${money(p.school_paid, p.currency)}</td></tr>
-    <tr><td>${t("lgShare")}</td><td><b>${money(p.school_paid * 0.2, p.currency)}</b></td></tr><tr><td>${t("method")}</td><td>${p.method === "bank" ? t("bank") : t("mm")} · ${esc(p.reference || "")}</td></tr></table>
+    <tr><td>${t("lgShare")}</td><td><b>${money(p.school_paid * 0.2, p.currency)}</b></td></tr><tr><td>${t("method")}</td><td>${p.method === "bank" ? t("bank") : p.method === "school_direct" ? t("schoolDirect") : t("mm")} · ${esc(p.reference || "")}</td></tr></table>
     ${p.receipt_path ? `<button class="b alt" id="p_open">${t("openReceipt")}</button>` : ""}`;
   if (me.role === "agent" && canReport) {
     h += `<p class="muted">${t("payRules")}</p><div class="grid2">
       <div><label>${t("price")}</label><select id="p_price">${PRICES.map((x) => `<option value="${x.usd}" ${p?.price_usd == x.usd ? "selected" : ""}>$${x.usd} — ${x[lang]}</option>`).join("")}</select></div>
       <div><label>${t("schoolPaid")}</label><div class="row"><input id="p_paid" type="number" min="0" step="any" value="${p?.school_paid ?? ""}" style="width:60%"><input id="p_cur" value="${esc(cur)}" placeholder="XAF, GHS, USD…" style="width:35%"></div></div>
       <div><label>${t("lgShare")}</label><p id="p_share" class="mono">—</p></div>
-      <div><label>${t("method")}</label><select id="p_method"><option value="mobile_money" ${p?.method !== "bank" ? "selected" : ""}>${t("mm")}</option><option value="bank" ${p?.method === "bank" ? "selected" : ""}>${t("bank")}</option></select>
+      <div><label>${t("method")}</label><select id="p_method"><option value="mobile_money" ${p?.method !== "bank" ? "selected" : ""}>${t("mm")}</option><option value="bank" ${p?.method === "bank" ? "selected" : ""}>${t("bank")}</option><option value="school_direct" ${p?.method === "school_direct" ? "selected" : ""}>${t("schoolDirect")}</option></select>
         <p class="muted" id="p_to"></p></div>
       <div><label>${t("ref")}</label><input id="p_ref" value="${esc(p?.reference || "")}"></div>
       <div><label>${t("receipt")}</label><input id="p_file" type="file" accept="image/*,application/pdf"></div></div>
@@ -481,6 +490,7 @@ async function payCard(job) {
 function settleTable(s, p) {
   const c = p.currency;
   return `<table class="t"><tr><td>${t("lgShare")}</td><td>${money(p.school_paid * 0.2, c)}</td></tr>
+    ${s.reserve != null ? `<tr><td>${lang === "fr" ? "Réserve impôts et frais (10 %)" : "Tax and fees reserve (10%)"}</td><td>${money(s.reserve, c)}</td></tr>` : ""}
     <tr><td>${t("sRefund")} (${t("trSpent")}: ${money(p.transport, c)})</td><td>${money(s.refund, c)}</td></tr>
     ${Number(s.bonus) ? `<tr><td>${t("sBonus")} ${esc(nameOf(s.bonus_to) || "…")}${Number(s.bonus_from_agent) ? ` (${money(s.bonus_from_agent, c)} ${t("sFromAgent")})` : ""}</td><td>${money(s.bonus, c)}</td></tr>` : ""}
     <tr><td><b>${t("sAgent")}</b></td><td><b>${money(s.agent_gets, c)}</b></td></tr>

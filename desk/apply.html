@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply to become an NDWUNG1 agent</title>
+<meta name="description" content="Apply to become an independent NDWUNG1 agent: set up free school software in schools near you. Free to apply.">
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="desk.css">
+<style>main{max-width:680px}.tick{display:flex;gap:8px;align-items:flex-start;margin:10px 0}.tick input{margin-top:4px}
+.pv{width:110px;height:130px;object-fit:cover;border-radius:10px;background:#e8efe9;display:block;margin:6px 0}</style>
+</head>
+<body>
+<header class="top"><span class="brand">NDWUNG1 <small id="h-title">Agents</small></span><span class="sp"></span>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select></header>
+<main id="app"></main>
+<footer class="f">© Light Group · <a href="https://ndwung1.com">ndwung1.com</a> · hello@ndwung1.com</footer>
+<script type="module">
+import { fn, sb, $, esc, pickLang, saveLang, shrinkPhoto, countryOptions } from "./common.js";
+const T = {
+  en: { title: "Agents", h: "Apply to become an NDWUNG1 agent", intro: "Applying is free. Light Group never asks applicants or agents for money. Before applying, watch the free training videos, build a practice school in NDWUNG1 and record a short video of yourself training staff.",
+    how: "How it works and what agents earn", name: "Full name (as on your identity document)", email: "E-mail", phone: "Phone", whatsapp: "WhatsApp (if different)", country: "Country",
+    region: "Region / state", town: "Town", address: "Street or quarter", em: "Emergency contact (name)", emp: "Emergency contact (phone)",
+    video: "Link to your training video (YouTube, Google Drive…)", ref: "Agent ID of the agent who referred you (optional)", trainer: "Agent ID of the Trainer whose team you want to join (optional)",
+    photo: "Your photo for the badge", photoTip: "Face the camera, plain light background, no hat or sunglasses.", idDoc: "Photo of your identity document (ID card or passport)",
+    idTip: "Only Light Group sees it, to check your name. It is deleted as soon as we decide.", choose: "Take or choose a photo",
+    privacy: "I agree that Light Group keeps my details to review my application and, if approved, to manage agents and print my badge. My identity document is deleted after the decision.",
+    agree: "I have read the Independent Agent Agreement and accept it if I am approved.", read: "Read the agreement", send: "Send my application",
+    sending: "Sending…", done: "Thank you! Your application is sent. Light Group will watch your video and reply by e-mail.", need: "Please add both photos." },
+  fr: { title: "Agents", h: "Devenir agent NDWUNG1", intro: "La candidature est gratuite. Light Group ne demande jamais d'argent aux candidats ni aux agents. Avant de postuler, regardez les vidéos de formation gratuites, créez un établissement d'essai dans NDWUNG1 et filmez-vous en train de former du personnel.",
+    how: "Comment ça marche et ce que gagnent les agents", name: "Nom complet (comme sur votre pièce d'identité)", email: "E-mail", phone: "Téléphone", whatsapp: "WhatsApp (s'il est différent)", country: "Pays",
+    region: "Région", town: "Ville", address: "Rue ou quartier", em: "Contact d'urgence (nom)", emp: "Contact d'urgence (téléphone)",
+    video: "Lien vers votre vidéo de formation (YouTube, Google Drive…)", ref: "ID de l'agent qui vous a recommandé (facultatif)", trainer: "ID du Formateur dont vous voulez rejoindre l'équipe (facultatif)",
+    photo: "Votre photo pour le badge", photoTip: "Face à l'appareil, fond clair et uni, sans chapeau ni lunettes de soleil.", idDoc: "Photo de votre pièce d'identité (carte ou passeport)",
+    idTip: "Seul Light Group la voit, pour vérifier votre nom. Elle est supprimée dès notre décision.", choose: "Prendre ou choisir une photo",
+    privacy: "J'accepte que Light Group garde mes informations pour étudier ma candidature et, si je suis accepté, pour gérer les agents et imprimer mon badge. Ma pièce d'identité est supprimée après la décision.",
+    agree: "J'ai lu l'Accord d'Agent indépendant et je l'accepte si je suis accepté.", read: "Lire l'accord", send: "Envoyer ma candidature",
+    sending: "Envoi…", done: "Merci ! Votre candidature est envoyée. Light Group va regarder votre vidéo et vous répondre par e-mail.", need: "Ajoutez les deux photos." },
+};
+let lang = pickLang(); const files = {};
+const t = (k) => T[lang][k];
+$("#lang").value = lang; $("#lang").onchange = (e) => { lang = e.target.value; saveLang(lang); draw(); };
+const q = new URLSearchParams(location.search);
+function draw() {
+  document.documentElement.lang = lang; $("#h-title").textContent = t("title");
+  const agr = lang === "fr" ? "../docs/accord-agent-ndwung1-fr.pdf" : "../docs/ndwung1-agent-agreement-en.pdf";
+  $("#app").innerHTML = `<div class="card"><h2>${t("h")}</h2><p>${t("intro")}</p><p><a href="../agents.html${lang === "fr" ? "?lang=fr" : ""}">${t("how")}</a></p>
+    <label>${t("name")}</label><input id="full_name"><div class="grid2"><div><label>${t("email")}</label><input id="email" type="email"></div>
+    <div><label>${t("phone")}</label><input id="phone" type="tel"></div><div><label>${t("whatsapp")}</label><input id="whatsapp" type="tel"></div>
+    <div><label>${t("country")}</label><select id="country"><option value=""></option>${countryOptions(lang)}</select></div>
+    <div><label>${t("region")}</label><input id="region"></div><div><label>${t("town")}</label><input id="town"></div></div>
+    <label>${t("address")}</label><input id="address"><div class="grid2"><div><label>${t("em")}</label><input id="emergency_name"></div><div><label>${t("emp")}</label><input id="emergency_phone" type="tel"></div></div>
+    <label>${t("video")}</label><input id="video_link" type="url" placeholder="https://">
+    <div class="grid2"><div><label>${t("ref")}</label><input id="referred_code" placeholder="NA-CM-0001" value="${esc(q.get("ref") || "")}"></div>
+    <div><label>${t("trainer")}</label><input id="trainer_code" placeholder="NA-CM-0001" value="${esc(q.get("team") || "")}"></div></div>
+    <div class="grid2"><div><label>${t("photo")}</label><img class="pv" id="pv_photo" alt=""><label class="b alt" style="cursor:pointer">${t("choose")}<input type="file" accept="image/*" capture="user" class="hide" data-k="photo"></label><p class="muted">${t("photoTip")}</p></div>
+    <div><label>${t("idDoc")}</label><img class="pv" id="pv_id" alt=""><label class="b alt" style="cursor:pointer">${t("choose")}<input type="file" accept="image/*" capture="environment" class="hide" data-k="id"></label><p class="muted">${t("idTip")}</p></div></div>
+    <label class="tick"><input type="checkbox" id="privacy_ok"> <span>${t("privacy")}</span></label>
+    <label class="tick"><input type="checkbox" id="agreement_ok"> <span>${t("agree")} <a href="${agr}" target="_blank">${t("read")}</a></span></label>
+    <button class="b" id="go">${t("send")}</button><div id="msg"></div></div>`;
+  document.querySelectorAll("input[type=file]").forEach((i) => i.onchange = async () => {
+    const f = i.files[0]; if (!f) return; files[i.dataset.k] = await shrinkPhoto(f, i.dataset.k === "id" ? 1400 : 800);
+    $("#pv_" + i.dataset.k).src = URL.createObjectURL(files[i.dataset.k]);
+  });
+  $("#go").onclick = send;
+}
+async function send() {
+  const msg = $("#msg"); if (!files.photo || !files.id) { msg.innerHTML = `<div class="err">${t("need")}</div>`; return; }
+  const body = { action: "apply", language: lang };
+  for (const k of ["full_name", "email", "phone", "whatsapp", "country", "region", "town", "address", "emergency_name", "emergency_phone", "video_link", "referred_code", "trainer_code"]) body[k] = $("#" + k).value;
+  body.privacy_ok = $("#privacy_ok").checked; body.agreement_ok = $("#agreement_ok").checked;
+  $("#go").disabled = true; msg.innerHTML = `<p class="muted">${t("sending")}</p>`;
+  try {
+    const r = await fn("school", body, false);
+    for (const [k, u] of [["photo", r.photo], ["id", r.id_doc]]) {
+      const { error } = await sb.storage.from("people").uploadToSignedUrl(u.path, u.token, files[k], { contentType: "image/jpeg" }); if (error) throw error;
+    }
+    await fn("school", { action: "apply_done", id: r.id, photo_path: r.photo.path, id_path: r.id_doc.path }, false);
+    $("#app").innerHTML = `<div class="card"><div class="ok">${t("done")}</div></div>`;
+  } catch (e) { msg.innerHTML = `<div class="err">${esc(e.message || e)}</div>`; $("#go").disabled = false; }
+}
+draw();
+</script>
+</body>
+</html>

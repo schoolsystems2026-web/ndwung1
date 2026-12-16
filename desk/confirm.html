@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NDWUNG1 — confirm what you were told</title>
+<link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="desk.css">
+<style>main{max-width:600px}.tick{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:1.02em}.tick input{margin-top:5px;transform:scale(1.3)}
+.ag{display:flex;gap:12px;align-items:center;background:var(--g2);border-radius:10px;padding:10px}.ag img{width:70px;height:84px;object-fit:cover;border-radius:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{background:#fff;border:1px solid var(--line);border-radius:20px;padding:9px 14px;font:inherit;cursor:pointer}.chips button.on{background:var(--g);color:#fff}</style>
+</head>
+<body>
+<header class="top"><span class="brand">NDWUNG1</span><span class="sp"></span>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select></header>
+<main id="app"><div class="card"><p class="muted">…</p></div></main>
+<footer class="f">© Light Group · <a href="https://ndwung1.com">ndwung1.com</a> · hello@ndwung1.com</footer>
+<script type="module">
+import { fn, $, $$, esc, pickLang, saveLang, countryName } from "./common.js";
+const T = {
+  en: { bad: "This link is not valid. Please write to hello@ndwung1.com.", h: "Please confirm what you were told", agent: "Agent", verify: "Check this agent",
+    price: "Agreed price for the setup and training service", t1: "We were told that NDWUNG1 is free, and that our school may download it from ndwung1.com and train our staff ourselves with the free official videos.",
+    t2: "We chose to use this agent's setup and training service.", name: "Your name", role: "Your role", proprietor: "Proprietor", principal: "Principal / Head", manager: "Manager",
+    go: "Confirm", ok: "Thank you! Your confirmation is recorded. Keep the agent's receipt.", already: "Thank you — this was already confirmed by", diff: "Something was different? Tell Light Group",
+    diffP: "What did the agent tell you, or what happened? Light Group reads every message.", sendDiff: "Send to Light Group", diffOk: "Thank you. Light Group will look into it and may contact you.",
+    free: "NDWUNG1 is free school software from Light Group. You never have to pay for the software itself." },
+  fr: { bad: "Ce lien n'est pas valide. Écrivez à hello@ndwung1.com.", h: "Merci de confirmer ce qu'on vous a dit", agent: "Agent", verify: "Vérifier cet agent",
+    price: "Prix convenu pour le service d'installation et de formation", t1: "On nous a dit que NDWUNG1 est gratuit, et que notre établissement peut le télécharger sur ndwung1.com et former lui-même son personnel avec les vidéos officielles gratuites.",
+    t2: "Nous avons choisi le service d'installation et de formation de cet agent.", name: "Votre nom", role: "Votre fonction", proprietor: "Promoteur", principal: "Principal / Directeur", manager: "Gestionnaire",
+    go: "Confirmer", ok: "Merci ! Votre confirmation est enregistrée. Gardez le reçu de l'agent.", already: "Merci — c'est déjà confirmé par", diff: "Quelque chose était différent ? Dites-le à Light Group",
+    diffP: "Qu'est-ce que l'agent vous a dit, ou que s'est-il passé ? Light Group lit chaque message.", sendDiff: "Envoyer à Light Group", diffOk: "Merci. Light Group va examiner la situation et pourra vous contacter.",
+    free: "NDWUNG1 est un logiciel scolaire gratuit de Light Group. Vous n'avez jamais à payer le logiciel lui-même." },
+};
+let lang = pickLang(), info = null; const token = location.hash.slice(1);
+const t = (k) => T[lang][k];
+$("#lang").value = lang; $("#lang").onchange = (e) => { lang = e.target.value; saveLang(lang); draw(); };
+async function load() {
+  try { info = await fn("school", { action: "confirm_info", token }, false); } catch { $("#app").innerHTML = `<div class="card"><div class="err">${t("bad")}</div></div>`; return; }
+  draw();
+}
+function draw() {
+  document.documentElement.lang = lang; if (!info) return;
+  const a = info.agent, price = info.price_local ? `${Number(info.price_local).toLocaleString()} ${esc(info.currency || "")}` : info.price_usd ? `$${info.price_usd}` : "—";
+  $("#app").innerHTML = `<div class="card"><h2>${t("h")}</h2><p><b>${esc(info.school)}</b> · ${esc(info.town || "")} ${esc(countryName(info.country, lang))}</p>
+    <p class="muted">${t("free")}</p>
+    ${a ? `<div class="ag">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : ""}<div><b>${esc(a.name)}</b><br>${t("agent")} ${esc(a.code || "")}<br><a href="../verify.html?id=${encodeURIComponent(a.code || "")}&lang=${lang}" target="_blank">${t("verify")}</a></div></div>` : ""}
+    <p>${t("price")}: <b>${price}</b></p>
+    ${info.confirmed ? `<div class="ok">${t("already")} ${esc(info.confirmed_name || "")}.</div>` : `
+    <label class="tick"><input type="checkbox" id="c1"> <span>${t("t1")}</span></label>
+    <label class="tick"><input type="checkbox" id="c2"> <span>${t("t2")}</span></label>
+    <label>${t("name")}</label><input id="nm" value="${esc(info.head_name || "")}">
+    <label>${t("role")}</label><div class="chips" id="rl">${["proprietor", "principal", "manager"].map((r) => `<button type="button" data-v="${r}">${t(r)}</button>`).join("")}</div>
+    <button class="b" id="go" style="margin-top:12px">${t("go")}</button>`}<div id="msg"></div></div>
+    <div class="card"><a href="#" id="df">${t("diff")}</a><div id="dbox" class="hide"><p class="muted">${t("diffP")}</p><textarea id="dt"></textarea><button class="b alt" id="ds">${t("sendDiff")}</button><div id="dmsg"></div></div></div>`;
+  $$("#rl button").forEach((b) => b.onclick = () => { $$("#rl button").forEach((x) => x.classList.remove("on")); b.classList.add("on"); });
+  $("#go") && ($("#go").onclick = async () => {
+    try {
+      await fn("school", { action: "confirm_submit", token, told_free: $("#c1").checked, chose_agent: $("#c2").checked, name: $("#nm").value,
+        role: $("#rl button.on")?.dataset.v || "" }, false);
+      info.confirmed = true; info.confirmed_name = $("#nm").value; draw(); $("#msg").innerHTML = `<div class="ok">${t("ok")}</div>`;
+    } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  });
+  $("#df").onclick = (e) => { e.preventDefault(); $("#dbox").classList.toggle("hide"); };
+  $("#ds").onclick = async () => {
+    try { await fn("school", { action: "confirm_problem", token, problem: $("#dt").value }, false); $("#dbox").innerHTML = `<div class="ok">${t("diffOk")}</div>`; }
+    catch (e) { $("#dmsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+}
+load();
+</script>
+</body>
+</html>
