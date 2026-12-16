@@ -327,7 +327,7 @@ async function peoplePane() {
 // ------------------------------------------------------------------ one job
 async function jobPage(id) {
   const [{ data: job, error }, { data: files }, { data: events }] = await Promise.all([
-    sb.from("jobs").select("*").eq("id", id).single(),
+    sb.from("jobs").select("id,ref,school_name,country,language,fee_paid,agent_id,status,checklist,school_note,desk_note,report,counts,created_by,created_at,received_at,sent_at,confirmed_at,delete_after,deleted_at").eq("id", id).single(),
     sb.from("job_files").select("*").eq("job_id", id).order("created_at"),
     sb.from("events").select("*").eq("job_id", id).order("at", { ascending: false }).limit(200)]);
   if (error) { app.innerHTML = `<button class="b alt" id="bk">${t("back")}</button>${err(error)}`; $("#bk").onclick = back; return; }
