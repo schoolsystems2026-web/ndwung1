@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Check an NDWUNG1 agent · Vérifier un agent NDWUNG1</title>
+<link rel="icon" href="icon.png">
+<style>
+:root{--g:#0b6b4a;--ink:#1d2421;--muted:#5d6a64;--navy:#162a4d;--gold:#f29b1d}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#f3f6f4;line-height:1.5}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+header b{font-size:1.15em}.lang button{background:none;border:1px solid #fff8;color:#fff;border-radius:6px;padding:3px 9px;cursor:pointer}.lang button.on{background:#fff;color:var(--navy)}
+main{max-width:560px;margin:28px auto;padding:0 16px}
+.card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 1px 3px #0001}
+h1{font-size:1.4em;margin:0 0 8px}p{margin:8px 0}
+.row{display:flex;gap:8px;margin-top:12px}input{flex:1;font-size:1.1em;padding:10px 12px;border:1px solid #cfd8d3;border-radius:10px;text-transform:uppercase}
+button.go{background:var(--g);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700;font-size:1em;cursor:pointer}
+.res{margin-top:18px;border-radius:12px;padding:16px 18px;display:none}.res h2{margin:0 0 6px;font-size:1.25em}
+.ok{background:#e6f4ec;border:2px solid #2e9b63}.warn{background:#fff4e0;border:2px solid var(--gold)}.bad{background:#fde8e8;border:2px solid #c0392b}
+.big{font-size:1.15em;font-weight:700}.muted{color:var(--muted);font-size:.92em}
+body.en [data-l=fr],body.fr [data-l=en]{display:none!important}
+</style>
+</head>
+<body class="en">
+<header><b>NDWUNG1</b><span class="lang"><button id="b-en" class="on" onclick="setLang('en')">EN</button> <button id="b-fr" onclick="setLang('fr')">FR</button></span></header>
+<main><div class="card">
+<h1 data-l="en">Check an NDWUNG1 agent</h1><h1 data-l="fr">Vérifier un agent NDWUNG1</h1>
+<p data-l="en">Type the Agent ID printed on the badge (for example NA-CM-0001), or scan the QR code on the badge.</p>
+<p data-l="fr">Tapez l'ID d'agent imprimé sur le badge (par exemple NA-CM-0001), ou scannez le code QR du badge.</p>
+<form class="row" onsubmit="check(event)"><input id="code" placeholder="NA-CM-0001" autocomplete="off" maxlength="10"><button class="go" type="submit"><span data-l="en">Check</span><span data-l="fr">Vérifier</span></button></form>
+<div id="res" class="res"></div>
+<p class="muted" style="margin-top:18px"><span data-l="en">NDWUNG1 itself is free. An agent may charge only for the Setup Service ($45 · $65 · $75 by school size) and must give you a written receipt. Questions or concerns:</span><span data-l="fr">NDWUNG1 lui-même est gratuit. Un agent ne peut facturer que le Service d'installation (45 $ · 65 $ · 75 $ selon la taille) et doit vous remettre un reçu écrit. Questions ou inquiétudes :</span> <a href="mailto:hello@ndwung1.com">hello@ndwung1.com</a> · <a href="agents.html">ndwung1.com/agents.html</a></p>
+</div>
+<p class="muted" style="text-align:center">© 2026 Light Group · NDWUNG1</p></main>
+<script>
+const FN = "https://ecktvnqotamiciepgpha.supabase.co/functions/v1/school";
+const KEY = "sb_publishable_5Q4fuPSPqOoiVE80UcVqiw_sqc4qBmx";
+let lang = "en";
+function setLang(l){lang=l;document.body.className=l;document.documentElement.lang=l;
+  document.getElementById("b-en").className=l==="en"?"on":"";document.getElementById("b-fr").className=l==="fr"?"on":"";}
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(d)=>d?new Date(d+"T00:00:00").toLocaleDateString(lang==="fr"?"fr-FR":"en-GB",{day:"numeric",month:"long",year:"numeric"}):"";
+function show(cls, en, fr){const r=document.getElementById("res");r.className="res "+cls;r.style.display="block";r.innerHTML=`<div data-l="en">${en}</div><div data-l="fr">${fr}</div>`;}
+async function check(e){
+  if(e)e.preventDefault();
+  const code=document.getElementById("code").value.trim().toUpperCase();
+  if(!/^NA-[A-Z]{2}-\d{4}$/.test(code)){show("warn","<h2>Check the ID</h2><p>An Agent ID looks like NA-CM-0001.</p>","<h2>Vérifiez l'ID</h2><p>Un ID d'agent ressemble à NA-CM-0001.</p>");return;}
+  if(code==="NA-CM-0000"){show("warn","<h2>Sample badge</h2><p>NA-CM-0000 is only an example used in Light Group's videos and documents. It is not a real agent.</p>","<h2>Badge d'exemple</h2><p>NA-CM-0000 est seulement un exemple utilisé dans les vidéos et documents de Light Group. Ce n'est pas un vrai agent.</p>");return;}
+  show("warn","<p>Checking…</p>","<p>Vérification…</p>");
+  try{
+    const r=await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({action:"verify_agent",code})});
+    const d=await r.json();
+    if(!d.found){show("bad",`<h2>✖ Not an NDWUNG1 agent</h2><p>No agent has the ID <b>${esc(code)}</b>. Do not pay this person. Please tell us: hello@ndwung1.com</p>`,`<h2>✖ Pas un agent NDWUNG1</h2><p>Aucun agent n'a l'ID <b>${esc(code)}</b>. Ne payez pas cette personne. Prévenez-nous : hello@ndwung1.com</p>`);return;}
+    const who=`<p class="big">${esc(d.name)}</p><p>${esc(d.code)} · ${esc(d.country||"")}</p>`;
+    if(d.state==="active"||d.state==="probation"){
+      const until=d.valid_until?`<p>Badge valid until ${fmt(d.valid_until)}.</p>`:"", untilFr=d.valid_until?`<p>Badge valable jusqu'au ${fmt(d.valid_until)}.</p>`:"";
+      const prob=d.state==="probation"?"<p class='muted'>New agent: Light Group checks each of their jobs.</p>":"", probFr=d.state==="probation"?"<p class='muted'>Nouvel agent : Light Group vérifie chacun de ses dossiers.</p>":"";
+      show("ok",`<h2>✔ Authorised NDWUNG1 agent</h2>${who}${until}${prob}<p class="muted">Check that the name and photo on the badge match the person in front of you.</p>`,
+                `<h2>✔ Agent NDWUNG1 agréé</h2>${who}${untilFr}${probFr}<p class="muted">Vérifiez que le nom et la photo du badge correspondent à la personne en face de vous.</p>`);
+    } else if(d.state==="expired"){
+      show("warn",`<h2>⚠ Badge expired</h2>${who}<p>This badge ended on ${fmt(d.valid_until)}. Ask Light Group before paying: hello@ndwung1.com</p>`,`<h2>⚠ Badge expiré</h2>${who}<p>Ce badge a pris fin le ${fmt(d.valid_until)}. Demandez à Light Group avant de payer : hello@ndwung1.com</p>`);
+    } else {
+      show("bad",`<h2>✖ Not authorised</h2>${who}<p>This person is no longer an NDWUNG1 agent. Do not pay them. Please tell us: hello@ndwung1.com</p>`,`<h2>✖ Non autorisé</h2>${who}<p>Cette personne n'est plus agent NDWUNG1. Ne la payez pas. Prévenez-nous : hello@ndwung1.com</p>`);
+    }
+  }catch(err){show("warn","<p>Could not check right now. Please try again, or write to hello@ndwung1.com.</p>","<p>Vérification impossible pour le moment. Réessayez, ou écrivez à hello@ndwung1.com.</p>");}
+}
+const q=new URLSearchParams(location.search);
+if(q.get("lang")==="fr"||(!q.get("lang")&&(navigator.language||"").toLowerCase().startsWith("fr")))setLang("fr");
+if(q.get("id")){document.getElementById("code").value=q.get("id");check();}
+</script>
+</body>
+</html>
