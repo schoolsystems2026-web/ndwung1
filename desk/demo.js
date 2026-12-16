@@ -1,6 +1,6 @@
 // Practice desk: the real desk screens with a pretend school and pretend people. Nothing is sent anywhere.
 // index.html?demo=agent | ?demo=admin | ?demo=reviewer   ·   send.html?demo=1#practice   ·   ok.html?demo=1#practice
-const KEY = "ndwung1-practice-v4";
+const KEY = "ndwung1-practice-v5";
 const role = (() => {
   const v = new URLSearchParams(location.search).get("demo");
   return ["admin", "reviewer", "agent"].includes(v) ? v : "agent";
@@ -20,9 +20,9 @@ function fresh() {
       { id: "d-rev", full_name: "Grace Nkeng", email: "grace@practice", phone: "+237 6 70 00 00 01", country: "Cameroon", role: "reviewer", status: "active",
         id_checked: true, agreement_signed: "2026-12-01", training_done: true, test_passed: true },
       { id: "d-agent", full_name: "Ama Owusu", email: "ama@practice", phone: "+233 24 000 0002", country: "Ghana", role: "agent", status: "probation",
-        id_checked: true, agreement_signed: "2026-12-10", training_done: true, test_passed: false, referred_by: "d-kofi" },
+        id_checked: true, agreement_signed: "2026-12-10", training_done: true, test_passed: false, referred_by: "d-kofi", agent_code: "NA-GH-0001", badge_valid: "2027-12-31" },
       { id: "d-kofi", full_name: "Kofi Mensah", email: "kofi@practice", phone: "+233 24 000 0003", country: "Ghana", role: "agent", status: "active",
-        id_checked: true, agreement_signed: "2026-11-20", training_done: true, test_passed: true },
+        id_checked: true, agreement_signed: "2026-11-20", training_done: true, test_passed: true, agent_code: "NA-GH-0002", badge_valid: "2027-11-30" },
     ],
     payments: [
       { job_id: "d-job-3", agent_id: "d-agent", price_usd: 45, school_paid: 45, currency: "USD", method: "bank", reference: "KCB-77120394",

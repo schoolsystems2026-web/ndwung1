@@ -60,7 +60,7 @@ const T = {
     settleP: "When the school has its file and both visits are done. Light Group then pays from its 20% only.",
     sRefund: "Transport refund", trSpent: "spent", sBonus: "Referral bonus to", sFromAgent: "of it taken from the agent's refund", sAgent: "Send to the agent", sLG: "Light Group keeps",
     notReady: "Not ready yet: both visits must be recorded with at least 2 hours each.", forceBuild: "Build before the 20% is confirmed",
-    needPay: "Light Group must confirm its 20% before the school is built.", refBy: "Referred by", noRef: "— nobody —",
+    needPay: "Light Group must confirm its 20% before the school is built.", refBy: "Referred by", noRef: "— nobody —", agentId: "Agent ID (badge)", badgeValid: "Badge valid until",
     payRules: "You keep 80%. Deposit Light Group's 20% and send the receipt here. After the 2 training visits Light Group refunds your transport from its 20%: all of it, up to the whole 20% (never more).",
     payHint: "Agents: report the payment from the school's page.", total: "Total", noPay: "No payments yet.",
   },
@@ -101,7 +101,7 @@ const T = {
     settleP: "Quand l'établissement a son fichier et que les deux visites sont faites. Light Group paie alors uniquement sur ses 20 %.",
     sRefund: "Remboursement du transport", trSpent: "dépensé", sBonus: "Prime de parrainage pour", sFromAgent: "dont une partie prise sur le remboursement de l'agent", sAgent: "À envoyer à l'agent", sLG: "Light Group garde",
     notReady: "Pas encore prêt : les deux visites doivent être enregistrées avec au moins 2 heures chacune.", forceBuild: "Construire avant la confirmation des 20 %",
-    needPay: "Light Group doit confirmer ses 20 % avant la construction de l'établissement.", refBy: "Recommandé par", noRef: "— personne —",
+    needPay: "Light Group doit confirmer ses 20 % avant la construction de l'établissement.", refBy: "Recommandé par", noRef: "— personne —", agentId: "ID d'agent (badge)", badgeValid: "Badge valable jusqu'au",
     payRules: "Vous gardez 80 %. Déposez les 20 % de Light Group et envoyez le reçu ici. Après les 2 visites de formation, Light Group rembourse votre transport sur ses 20 % : en entier, jusqu'à la totalité des 20 % (jamais plus).",
     payHint: "Agents : déclarez le paiement depuis la page de l'établissement.", total: "Total", noPay: "Aucun paiement pour l'instant.",
   },
@@ -296,7 +296,8 @@ async function peoplePane() {
         <td>${s.role === "admin" ? "" : `<label><input type="checkbox" class="p_idc" ${s.id_checked ? "checked" : ""}> ${t("idc")}</label>
           <input type="date" class="p_agr" value="${s.agreement_signed || ""}"><label><input type="checkbox" class="p_trn" ${s.training_done ? "checked" : ""}> ${t("trn")}</label>
           <label><input type="checkbox" class="p_tst" ${s.test_passed ? "checked" : ""}> ${t("tst")}</label>`}</td>
-        <td>${s.role === "admin" ? "" : `<label>${t("refBy")}</label><select class="p_ref"><option value="">${t("noRef")}</option>${staff.filter((x) => x.id !== s.id && x.role !== "admin").map((x) => `<option value="${x.id}" ${s.referred_by === x.id ? "selected" : ""}>${esc(x.full_name)}</option>`).join("")}</select>
+        <td>${s.role === "admin" ? "" : `<label>${t("agentId")}</label><input class="p_code" placeholder="NA-CM-0001" value="${esc(s.agent_code || "")}"><label>${t("badgeValid")}</label><input type="date" class="p_valid" value="${s.badge_valid || ""}">
+          <label>${t("refBy")}</label><select class="p_ref"><option value="">${t("noRef")}</option>${staff.filter((x) => x.id !== s.id && x.role !== "admin").map((x) => `<option value="${x.id}" ${s.referred_by === x.id ? "selected" : ""}>${esc(x.full_name)}</option>`).join("")}</select>
           <input class="p_pay" type="number" value="${s.pay_per_job ?? ""}" placeholder="${t("pay")}"><textarea class="p_notes" placeholder="${t("notes")}">${esc(s.notes || "")}</textarea>`}</td>
         <td>${s.role === "admin" ? "" : `<button class="b alt p_save">${t("save")}</button>`}</td></tr>`).join("")}</table></div>`;
   $("#ap_go").onclick = async () => {
@@ -312,7 +313,7 @@ async function peoplePane() {
     try {
       await fn("desk", { action: "set_staff", id: tr.dataset.id, status: $(".p_status", tr).value, id_checked: $(".p_idc", tr).checked,
         agreement_signed: $(".p_agr", tr).value || null, training_done: $(".p_trn", tr).checked, test_passed: $(".p_tst", tr).checked,
-        pay_per_job: $(".p_pay", tr).value || null, notes: $(".p_notes", tr).value, referred_by: $(".p_ref", tr).value || null });
+        pay_per_job: $(".p_pay", tr).value || null, notes: $(".p_notes", tr).value, referred_by: $(".p_ref", tr).value || null, agent_code: $(".p_code", tr).value.trim(), badge_valid: $(".p_valid", tr).value });
       b.textContent = t("saved"); setTimeout(() => { b.textContent = t("save"); }, 2000);
     } catch (e) { alert(e.message); }
   });
