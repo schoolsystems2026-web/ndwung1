@@ -30,7 +30,7 @@ body.en [data-l=fr],body.fr [data-l=en]{display:none!important}
 <p data-l="fr">Tapez l'ID d'agent imprimé sur le badge (par exemple NA-CM-0001), ou scannez le code QR du badge.</p>
 <form class="row" onsubmit="check(event)"><input id="code" placeholder="NA-CM-0001" autocomplete="off" maxlength="10"><button class="go" type="submit"><span data-l="en">Check</span><span data-l="fr">Vérifier</span></button></form>
 <div id="res" class="res"></div>
-<p class="muted" style="margin-top:18px"><span data-l="en">NDWUNG1 itself is free. An agent may charge only for the Setup Service ($45 · $65 · $75 by school size) and must give you a written receipt. Questions or concerns:</span><span data-l="fr">NDWUNG1 lui-même est gratuit. Un agent ne peut facturer que le Service d'installation (45 $ · 65 $ · 75 $ selon la taille) et doit vous remettre un reçu écrit. Questions ou inquiétudes :</span> <a href="mailto:hello@ndwung1.com">hello@ndwung1.com</a> · <a href="agents.html">ndwung1.com/agents.html</a></p>
+<p class="muted" style="margin-top:18px"><span data-l="en">NDWUNG1 itself is free. An agent may charge only for the Setup Service ($45 · $65 · $75 by school size, $500 for IB/Cambridge international schools) and must give you a written receipt. You may also download NDWUNG1 and train yourselves with the free videos. Questions or concerns:</span><span data-l="fr">NDWUNG1 lui-même est gratuit. Un agent ne peut facturer que le Service d'installation (45 $ · 65 $ · 75 $ selon la taille, 500 $ pour les établissements internationaux IB/Cambridge) et doit vous remettre un reçu écrit. Vous pouvez aussi télécharger NDWUNG1 et vous former vous-mêmes avec les vidéos gratuites. Questions ou inquiétudes :</span> <a href="mailto:hello@ndwung1.com">hello@ndwung1.com</a> · <a href="agents.html">ndwung1.com/agents.html</a></p>
 </div>
 <p class="muted" style="text-align:center">© 2026 Light Group · NDWUNG1</p></main>
 <script>
@@ -52,7 +52,8 @@ async function check(e){
     const r=await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({action:"verify_agent",code})});
     const d=await r.json();
     if(!d.found){show("bad",`<h2>✖ Not an NDWUNG1 agent</h2><p>No agent has the ID <b>${esc(code)}</b>. Do not pay this person. Please tell us: hello@ndwung1.com</p>`,`<h2>✖ Pas un agent NDWUNG1</h2><p>Aucun agent n'a l'ID <b>${esc(code)}</b>. Ne payez pas cette personne. Prévenez-nous : hello@ndwung1.com</p>`);return;}
-    const who=`<p class="big">${esc(d.name)}</p><p>${esc(d.code)} · ${esc(d.country||"")}</p>`;
+    const pic=d.photo?`<img src="${esc(d.photo)}" alt="" style="width:110px;height:130px;object-fit:cover;border-radius:10px;float:right;margin:0 0 8px 12px">`:"";
+    const who=`${pic}<p class="big">${esc(d.name)}</p><p>${esc(d.code)} · ${esc(d.country||"")}${d.trainer?" · <b>Agent Trainer</b>":""}</p>`;
     if(d.state==="active"||d.state==="probation"){
       const until=d.valid_until?`<p>Badge valid until ${fmt(d.valid_until)}.</p>`:"", untilFr=d.valid_until?`<p>Badge valable jusqu'au ${fmt(d.valid_until)}.</p>`:"";
       const prob=d.state==="probation"?"<p class='muted'>New agent: Light Group checks each of their jobs.</p>":"", probFr=d.state==="probation"?"<p class='muted'>Nouvel agent : Light Group vérifie chacun de ses dossiers.</p>":"";
