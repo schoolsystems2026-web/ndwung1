@@ -46,7 +46,7 @@ async function check(e){
   if(e)e.preventDefault();
   const code=document.getElementById("code").value.trim().toUpperCase();
   if(!/^NA-[A-Z]{2}-\d{4}$/.test(code)){show("warn","<h2>Check the ID</h2><p>An Agent ID looks like NA-CM-0001.</p>","<h2>Vérifiez l'ID</h2><p>Un ID d'agent ressemble à NA-CM-0001.</p>");return;}
-  if(code==="NA-CM-0000"){show("warn","<h2>Sample badge</h2><p>NA-CM-0000 is only an example used in Light Group's videos and documents. It is not a real agent.</p>","<h2>Badge d'exemple</h2><p>NA-CM-0000 est seulement un exemple utilisé dans les vidéos et documents de Light Group. Ce n'est pas un vrai agent.</p>");return;}
+  if(code==="NA-CM-0000"){show("warn","<h2>Sample badge</h2><p>NA-CM-0000 is only an example used in GERP Global Ltd's videos and documents. It is not a real agent.</p>","<h2>Badge d'exemple</h2><p>NA-CM-0000 est seulement un exemple utilisé dans les vidéos et documents de GERP Global Ltd. Ce n'est pas un vrai agent.</p>");return;}
   show("warn","<p>Checking…</p>","<p>Vérification…</p>");
   try{
     const r=await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({action:"verify_agent",code})});
@@ -56,11 +56,11 @@ async function check(e){
     const who=`${pic}<p class="big">${esc(d.name)}</p><p>${esc(d.code)} · ${esc(d.country||"")}${d.trainer?" · <b>Agent Trainer</b>":""}</p>`;
     if(d.state==="active"||d.state==="probation"){
       const until=d.valid_until?`<p>Badge valid until ${fmt(d.valid_until)}.</p>`:"", untilFr=d.valid_until?`<p>Badge valable jusqu'au ${fmt(d.valid_until)}.</p>`:"";
-      const prob=d.state==="probation"?"<p class='muted'>New agent: Light Group checks each of their jobs.</p>":"", probFr=d.state==="probation"?"<p class='muted'>Nouvel agent : Light Group vérifie chacun de ses dossiers.</p>":"";
+      const prob=d.state==="probation"?"<p class='muted'>New agent: GERP Global Ltd checks each of their jobs.</p>":"", probFr=d.state==="probation"?"<p class='muted'>Nouvel agent : GERP Global Ltd vérifie chacun de ses dossiers.</p>":"";
       show("ok",`<h2>✔ Authorised NDWUNG1 agent</h2>${who}${until}${prob}<p class="muted">Check that the name and photo on the badge match the person in front of you.</p>`,
                 `<h2>✔ Agent NDWUNG1 agréé</h2>${who}${untilFr}${probFr}<p class="muted">Vérifiez que le nom et la photo du badge correspondent à la personne en face de vous.</p>`);
     } else if(d.state==="expired"){
-      show("warn",`<h2>⚠ Badge expired</h2>${who}<p>This badge ended on ${fmt(d.valid_until)}. Ask Light Group before paying: hello@ndwung1.com</p>`,`<h2>⚠ Badge expiré</h2>${who}<p>Ce badge a pris fin le ${fmt(d.valid_until)}. Demandez à Light Group avant de payer : hello@ndwung1.com</p>`);
+      show("warn",`<h2>⚠ Badge expired</h2>${who}<p>This badge ended on ${fmt(d.valid_until)}. Ask GERP Global Ltd before paying: hello@ndwung1.com</p>`,`<h2>⚠ Badge expiré</h2>${who}<p>Ce badge a pris fin le ${fmt(d.valid_until)}. Demandez à GERP Global Ltd avant de payer : hello@ndwung1.com</p>`);
     } else {
       show("bad",`<h2>✖ Not authorised</h2>${who}<p>This person is no longer an NDWUNG1 agent. Do not pay them. Please tell us: hello@ndwung1.com</p>`,`<h2>✖ Non autorisé</h2>${who}<p>Cette personne n'est plus agent NDWUNG1. Ne la payez pas. Prévenez-nous : hello@ndwung1.com</p>`);
     }
